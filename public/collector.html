@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="theme-color" content="#1e2a1f" />
+<link rel="manifest" href="/collector.webmanifest" />
+<link rel="apple-touch-icon" href="/assets/icon.svg" />
+<link rel="icon" href="/assets/icon.svg" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>binly · Collector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/binly.css" />
+<style>
+  :root { --accent: #c98a1e; --accent-deep: #8a5c0e; --accent-soft: #f6ead0; }
+  body { background: #1e2a1f; }
+  /* Phone-only: on wide screens the app sits in a phone-sized frame */
+  .stage { min-height: 100vh; display: flex; justify-content: center; align-items: center; gap: 60px; padding: 24px; }
+  .phone { width: 100%; max-width: 410px; height: min(860px, calc(100vh - 48px)); background: var(--paper); border-radius: 38px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 0 0 10px #0f1610, 0 30px 80px rgba(0,0,0,.45); }
+  .aside-note { color: #cfd8c8; max-width: 300px; }
+  .aside-note h2 { color: var(--paper); font-size: 38px; line-height: 1.05; margin: 14px 0; }
+  .aside-note p { color: #a9b6a2; }
+  @media (max-width: 760px) {
+    body { background: var(--paper); }
+    .stage { padding: 0; display: block; }
+    .phone { max-width: none; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .aside-note { display: none; }
+  }
+  .phone .scrim { position: absolute; }
+  .phone .sheet { max-width: none; border-radius: 20px 20px 0 0; }
+  .phone .sheet .grab { display: block; }
+  .phone .scrim { align-items: flex-end; }
+  .screen { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .pad { padding: 18px 18px 24px; }
+  .hdr { padding: 16px 18px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); background: var(--paper); position: sticky; top: 0; z-index: 5; }
+  .hdr h1 { font-size: 24px; }
+  .bottom { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: var(--card); padding: 6px 6px calc(8px + var(--safe-b)); }
+  .bottom .tab { display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border: 0; background: none; color: var(--ink-3); font: 600 11px var(--sans); cursor: pointer; }
+  .bottom .tab svg { width: 23px; height: 23px; }
+  .bottom .tab.on { color: var(--ink); }
+  .bottom .tab.on svg { color: var(--accent); }
+  .view { display: none; } .view.on { display: block; animation: rise .3s ease both; }
+
+  .hero-card { background: var(--ink); color: var(--paper); border-radius: 20px; padding: 20px; }
+  .hero-card .eyebrow { color: #a9b6a2; }
+  .hero-card .big { font: 400 50px/1 var(--serif); margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+  .ring-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+  .prog { flex: 1; height: 8px; border-radius: 999px; background: #34432f; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--accent); transition: width .6s; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .mini .stat { padding: 14px; }
+  .mini .stat .k { font-size: 26px; }
+  .next { margin-top: 16px; border: 2px solid var(--accent); border-radius: 18px; padding: 16px; background: var(--card); }
+  .next h3 { font-size: 22px; margin: 6px 0 2px; }
+  .stop { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); margin-bottom: 8px; cursor: pointer; width: 100%; text-align: left; }
+  .stop:active { transform: scale(.99); }
+  .stop .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 500 13px var(--mono); background: var(--paper-2); flex: none; }
+  .stop.done { opacity: .7; }
+  .stop.done .n { background: var(--moss); color: #fff; }
+  .stop .go { color: var(--accent); width: 20px; height: 20px; flex: none; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--paper-2); border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg button { border: 0; background: none; padding: 11px 6px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--ink-2); }
+  .seg button.on { background: var(--white); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .seg button.on[data-v=good] { color: var(--moss); } .seg button.on[data-v=medium] { color: #8a5c0e; } .seg button.on[data-v=poor] { color: var(--brick); }
+  .kg { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rule); }
+  .kg:first-of-type { border-top: 0; }
+  .kg .lbl { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .kg .lbl i { width: 12px; height: 12px; border-radius: 4px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--rule); background: var(--white); font: 600 20px var(--sans); cursor: pointer; }
+  .stepper input { width: 64px; text-align: center; font: 400 20px var(--serif); border: 0; background: transparent; padding: 6px 0; }
+  .stepper input:focus { outline: 2px solid var(--accent); border-radius: 8px; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--rule); }
+  .switch { width: 50px; height: 30px; border-radius: 999px; background: var(--rule); position: relative; border: 0; cursor: pointer; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch[aria-checked=true] { background: var(--brick); }
+  .switch[aria-checked=true]::after { transform: translateX(20px); }
+  .preview { background: var(--accent-soft); border-radius: 14px; padding: 14px; display: flex; justify-content: space-between; margin: 16px 0; }
+  .preview b { font: 400 22px var(--serif); display: block; }
+  .syncbar { background: var(--turmeric); color: var(--ink); padding: 10px 18px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .syncbar.off { background: var(--brick); color: #fff; }
+  .scanbox { position: relative; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 1; }
+  .scanbox video { width: 100%; height: 100%; object-fit: cover; }
+  .scanbox::after { content: ""; position: absolute; inset: 18%; border: 3px solid var(--accent); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+  /* auth inside the phone */
+  .pauth { padding: 28px 22px; display: flex; flex-direction: column; min-height: 100%; }
+  .pauth .top-art { background: var(--ink); color: var(--paper); margin: -28px -22px 26px; padding: 30px 22px 28px; }
+  .pauth .top-art h1 { font-size: 36px; line-height: 1.02; margin-top: 18px; }
+  .pauth .top-art p { color: #a9b6a2; margin: 10px 0 0; }
+  .pauth .brand b { color: var(--paper); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="aside-note">
+    <a class="brand" href="/" style="color:var(--paper)"><span style="color:#dba13a" class="logo"></span><b style="color:var(--paper)">binly</b></a>
+    <h2>Built for the phone in your pocket.</h2>
+    <p>The collector app is designed for phones on the street. Open this page on your mobile to use it full screen, or try it here.</p>
+    <p class="mono" style="font-size:13px;color:#dba13a;margin-top:24px" id="urlHint"></p>
+  </div>
+
+  <div class="phone">
+    <!-- ============ AUTH ============ -->
+    <div class="screen" id="auth" hidden>
+      <div class="pauth">
+        <div class="top-art">
+          <a class="brand" href="/"><span style="color:#dba13a" class="logo"></span><b>binly</b><small style="color:#a9b6a2;border-color:#4b5a47">Collector</small></a>
+          <h1>Your round,<br/>planned.</h1>
+          <p>Stops in order. Paid by the kilo, with a bonus for clean sorting.</p>
+        </div>
+        <div id="signin">
+          <div data-step="phone">
+            <div class="field"><label for="ph">Mobile number</label><input class="input" id="ph" name="phone" inputmode="tel" autocomplete="tel" placeholder="98765 43211" /></div>
+            <button class="btn accent full big" data-send>Send code</button>
+          </div>
+          <div data-step="code" hidden>
+            <div class="otp-sent">Code sent to <b data-sent-to></b></div>
+            <div class="field"><label for="cd">6-digit code</label><input class="input big" id="cd" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" /></div>
+            <button class="btn accent full big" data-verify>Start my round</button>
+            <p class="hint" style="text-align:center;margin-top:14px"><button class="linkbtn" data-resend>Resend</button> · <button class="linkbtn" data-change>Change number</button></p>
+          </div>
+          <p class="auth-switch">New collector? <button class="linkbtn" id="toReg">Register</button></p>
+        </div>
+        <form id="register" hidden novalidate>
+          <h2 style="font-size:26px;margin-bottom:16px">Join as a collector</h2>
+          <div class="field"><label for="rName">Full name</label><input class="input" id="rName" maxlength="80" autocomplete="name" /></div>
+          <div class="field"><label for="rPhone">Mobile number</label><input class="input" id="rPhone" inputmode="tel" autocomplete="tel" /></div>
+          <p class="hint" style="margin:-4px 0 16px">The ward office will assign you a route after you register.</p>
+          <button class="btn accent full big" type="submit">Register</button>
+          <p class="auth-switch">Already registered? <button class="linkbtn" type="button" id="toSign">Sign in</button></p>
+        </form>
+        <p class="auth-foot" style="margin-top:auto"><a href="/household">Household portal</a><a href="/ward">Ward office</a></p>
+      </div>
+    </div>
+
+    <!-- ============ APP ============ -->
+    <div class="screen" id="app" hidden>
+      <div class="syncbar" id="syncbar" hidden><span id="syncText"></span><button class="btn small" id="syncNow" style="padding:6px 10px">Sync now</button></div>
+      <!-- TODAY -->
+      <section class="view" id="v-today">
+        <div class="hdr"><div><p class="eyebrow" id="tDate"></p><h1><span data-greet></span>, <span data-first></span></h1></div><button class="btn ghost small" id="refresh" aria-label="Refresh" data-icon="refresh"></button></div>
+        <div class="pad">
+          <div class="hero-card">
+            <span class="eyebrow">Earned today</span>
+            <div class="big" id="tEarn">—</div>
+            <span style="font-size:14px;color:#cfd8c8" id="tPickups">—</span>
+            <div class="ring-row"><div class="prog"><i id="tProg" style="width:0"></i></div><span class="mono" style="font-size:13px" id="tProgTxt">0/0</span></div>
+          </div>
+          <div class="mini">
+            <div class="stat"><span class="eyebrow">Clean bags</span><div class="k" id="tQual">—</div></div>
+            <div class="stat"><span class="eyebrow">This month</span><div class="k" id="tMonth">—</div></div>
+          </div>
+          <div id="nextBox"></div>
+          <button class="btn full big" style="margin-top:12px" id="scanBtn" data-icon="qr">Scan a gate code</button>
+        </div>
+      </section>
+
+      <!-- ROUTE -->
+      <section class="view" id="v-route">
+        <div class="hdr"><div><p class="eyebrow" id="rId">Route</p><h1 id="rTitle">Stops</h1></div><span class="chip" id="rCount">—</span></div>
+        <div class="pad">
+          <div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:14px" id="rSeg"><button class="on" data-f="pending">To visit</button><button data-f="done">Done</button></div>
+          <div id="stops"></div>
+        </div>
+      </section>
+
+      <!-- EARNINGS -->
+      <section class="view" id="v-pay">
+        <div class="hdr"><h1>Earnings</h1></div>
+        <div class="pad">
+          <div class="hero-card"><span class="eyebrow">This month</span><div class="big" id="pMonth">—</div><span style="font-size:14px;color:#cfd8c8" id="pMonthN">—</span></div>
+          <div class="mini">
+            <div class="stat"><span class="eyebrow">Today</span><div class="k" id="pToday">—</div></div>
+            <div class="stat"><span class="eyebrow">Last 7 days</span><div class="k" id="pWeek">—</div></div>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div class="card-head"><h3>This month</h3></div>
+            <div class="li"><span>Base pay (₹10/kg)</span><b class="mono" id="pBase">—</b></div>
+            <div class="li"><span>Clean-sorting bonus</span><b class="mono" id="pBonus">—</b></div>
+            <p class="hint">Bonus: 20% on well-sorted, uncontaminated bags; 10% on medium.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ME -->
+      <section class="view" id="v-me">
+        <div class="hdr"><h1>Me</h1></div>
+        <div class="pad">
+          <div class="card" style="display:flex;gap:14px;align-items:center"><div class="avatar" data-initials style="width:52px;height:52px;font-size:20px"></div><div><b style="font-size:18px" data-name></b><div class="muted mono" style="font-size:13px" data-phone></div></div></div>
+          <div class="card" style="margin-top:12px"><div class="card-head"><h3>Assignment</h3></div><ul class="list" id="assign"></ul></div>
+          <div class="card" style="margin-top:12px"><div class="card-head"><h3>Weight limits per pickup</h3></div>
+            <div class="li"><span>Wet</span><b class="mono">15 kg</b></div><div class="li"><span>Dry</span><b class="mono">10 kg</b></div>
+            <div class="li"><span>Recyclables</span><b class="mono">10 kg</b></div><div class="li"><span>E-waste</span><b class="mono">5 kg</b></div>
+            <p class="hint">One pickup per household per day. Heavier loads need the ward office.</p></div>
+          <button class="btn danger full" style="margin-top:16px" id="logout" data-icon="out">Sign out</button>
+        </div>
+      </section>
+    </div>
+    <nav class="bottom" id="bottom" hidden>
+      <button class="tab" data-go="today" data-icon="home">Today</button>
+      <button class="tab" data-go="route" data-icon="route">Route</button>
+      <button class="tab" data-go="pay" data-icon="coin">Earnings</button>
+      <button class="tab" data-go="me" data-icon="user">Me</button>
+    </nav>
+  </div>
+</div>
+
+<script src="/assets/binly.js"></script>
+<script>
+(function () {
+  const B = Binly, $ = B.$, html = B.html;
+  B.init({ role: "collector", tokenKey: "binly_collector" });
+  B.$$(".logo").forEach((e) => (e.innerHTML = B.logo));
+  B.fillIcons();
+  B.sheetHost = $(".phone");
+  $("#urlHint").textContent = location.host + "/collector";
+
+  const state = { route: null, filter: "pending" };
+  const TYPES = [["wetWasteKg", "Wet", "#3f5f35", 15], ["dryWasteKg", "Dry", "#5f8ea0", 10], ["recyclablesKg", "Recyclables", "#dba13a", 10], ["ewasteKg", "E-waste", "#b9552f", 5]];
+  const RATES = { wetWasteKg: 10, dryWasteKg: 8, recyclablesKg: 15, ewasteKg: 25 };
+
+  // the app scrolls inside .screen, so the router's window.scrollTo isn't enough
+  addEventListener("hashchange", () => ($("#app").scrollTop = 0));
+
+  // ---------- auth ----------
+  function showAuth() { $("#app").hidden = true; $("#bottom").hidden = true; $("#auth").hidden = false; }
+  function showApp() { $("#auth").hidden = true; $("#app").hidden = false; $("#bottom").hidden = false; boot(); }
+  $("#toReg").onclick = () => { $("#signin").hidden = true; $("#register").hidden = false; };
+  $("#toSign").onclick = () => { $("#register").hidden = true; $("#signin").hidden = false; };
+  B.otpLogin($("#signin"), { role: "collector", onDone: showApp });
+  $("#register").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const body = { role: "collector", name: $("#rName").value.trim(), phone: $("#rPhone").value.replace(/[\s-]/g, "") };
+    if (!body.name) return B.toast("Enter your name", "err");
+    if (!/^\+?\d{10,13}$/.test(body.phone)) return B.toast("Enter a valid mobile number", "err");
+    B.busy($("#register button[type=submit]"), async () => {
+      try {
+        await B.api("/api/auth/register", { body, noAuthRedirect: true });
+        B.toast("Registered. Sign in with the code we send.", "ok");
+        $("#register").hidden = true; $("#signin").hidden = false; $("#ph").value = body.phone; $("[data-send]").click();
+      } catch (err) { B.toast(err.message, "err"); }
+    });
+  });
+
+  // ---------- data ----------
+  async function loadToday() {
+    const [d, r, w] = await Promise.all([B.api("/api/collector/dashboard"), B.api("/api/collector/route"), B.api("/api/collector/wallet")]);
+    state.route = r; state.dash = d;
+    $("#tDate").textContent = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+    $("#tEarn").textContent = B.rupees(d.todayEarnings);
+    $("#tPickups").textContent = d.todayPickups + (d.todayPickups === 1 ? " pickup" : " pickups") + " so far";
+    const total = r.pending.length + r.completed.length;
+    $("#tProg").style.width = total ? (r.completed.length / total) * 100 + "%" : "0";
+    $("#tProgTxt").textContent = r.completed.length + "/" + total;
+    $("#tQual").textContent = d.todayPickups ? d.qualityScore + "%" : "—";
+    $("#tMonth").textContent = B.rupees(w.month).replace(".00", "");
+    if (!r.routeId) {
+      $("#nextBox").innerHTML = '<div class="next"><p class="eyebrow">No route yet</p><h3>Waiting for assignment</h3><p class="muted" style="margin:6px 0 0">The ward office will assign your route. Pull to refresh later.</p></div>';
+    } else if (r.pending.length) {
+      const n = r.pending[0];
+      $("#nextBox").innerHTML = html`<div class="next"><p class="eyebrow">Next stop · ${r.pending.length} left</p><h3>${n.address}</h3>
+        <p class="muted mono" style="margin:0 0 12px;font-size:13px">${n.householdId} · ${n.area}</p>
+        <button class="btn accent full big" data-record="${n.householdId}" data-addr="${n.address}">Record pickup</button></div>`;
+    } else {
+      $("#nextBox").innerHTML = '<div class="next" style="border-color:var(--moss)"><p class="eyebrow">Route complete</p><h3>Every stop done today.</h3><p class="muted" style="margin:6px 0 0">Good work. Check your earnings tab.</p></div>';
+    }
+  }
+
+  async function loadRoute() {
+    const r = state.route && state.routeFresh ? state.route : await B.api("/api/collector/route");
+    state.route = r; state.routeFresh = false;
+    $("#rId").textContent = r.routeId ? "Route " + r.routeId : "No route assigned";
+    $("#rTitle").textContent = (r.pending[0] || r.completed[0] || {}).area || "Stops";
+    $("#rCount").textContent = r.completed.length + "/" + (r.pending.length + r.completed.length) + " done";
+    renderStops();
+  }
+  function renderStops() {
+    const r = state.route; if (!r) return;
+    const list = state.filter === "pending" ? r.pending : r.completed;
+    const offset = state.filter === "pending" ? r.completed.length : 0;
+    $("#stops").innerHTML = list.length ? list.map((s, i) => state.filter === "pending"
+      ? html`<button class="stop" data-record="${s.householdId}" data-addr="${s.address}"><span class="n">${offset + i + 1}</span>
+          <span class="li-main"><span class="li-title" style="display:block">${s.address}</span><span class="li-sub mono">${s.householdId}</span></span>${B.raw('<span class="go">' + B.icon("plus") + "</span>")}</button>`
+      : html`<div class="stop done"><span class="n">${B.raw(B.icon("check").replace("<svg", '<svg width="16" height="16"'))}</span>
+          <span class="li-main"><span class="li-title" style="display:block">${s.address}</span><span class="li-sub">${B.time(s.time)} · ${s.qualityRating}</span></span><b class="mono">${B.rupees(s.earnings)}</b></div>`
+    ).join("") : `<div class="empty">${state.filter === "pending" ? (r.routeId ? "All stops done." : "No route assigned yet.") : "Nothing recorded yet today."}</div>`;
+  }
+
+  async function loadPay() {
+    const w = await B.api("/api/collector/wallet");
+    $("#pMonth").textContent = B.rupees(w.month); $("#pMonthN").textContent = w.pickupsThisMonth + " pickups this month";
+    $("#pToday").textContent = B.rupees(w.today).replace(".00", ""); $("#pWeek").textContent = B.rupees(w.week).replace(".00", "");
+    $("#pBase").textContent = B.rupees(w.breakdown.base); $("#pBonus").textContent = B.rupees(w.breakdown.bonuses);
+  }
+
+  async function loadMe() {
+    const d = state.dash || (await B.api("/api/collector/dashboard"));
+    $("#assign").innerHTML = d.route ? html`<li class="li"><span class="muted">Route</span><b class="mono">${d.route.routeId}</b></li>
+      <li class="li"><span class="muted">Area</span><b>${d.route.area}</b></li><li class="li"><span class="muted">Households</span><b>${d.route.totalHouseholds}</b></li>`
+      : '<div class="empty">No route assigned yet.</div>';
+  }
+
+  const loaders = { today: loadToday, route: loadRoute, pay: loadPay, me: loadMe };
+  async function show(name) { try { await loaders[name](); } catch (e) { if (e.status !== 401) B.toast(e.message, "err"); } }
+
+  // ---------- record pickup sheet ----------
+  function openRecord(hid, addr) {
+    const vals = { wetWasteKg: 0, dryWasteKg: 0, recyclablesKg: 0, ewasteKg: 0 };
+    let quality = "good", contaminated = false;
+    const s = B.sheet(html`
+      <p class="eyebrow">Record pickup</p>
+      <h3 style="font-size:24px;margin:4px 0 2px">${addr || "Household"}</h3>
+      <div class="field" style="margin-top:12px"><label for="recHid">Household code</label><input class="input mono" id="recHid" value="${hid || ""}" placeholder="CHN-TNG-45892" autocapitalize="characters" /></div>
+      <div>${TYPES.map(([k, label, color]) => B.raw(`<div class="kg"><span class="lbl"><i style="background:${color}"></i>${label}</span>
+        <span class="stepper"><button type="button" data-dec="${k}" aria-label="Less ${label}">−</button><input data-k="${k}" inputmode="decimal" value="0" aria-label="${label} kg" /><button type="button" data-inc="${k}" aria-label="More ${label}">+</button></span></div>`))}</div>
+      <label style="margin-top:14px">How well sorted?</label>
+      <div class="seg" id="qSeg"><button class="on" data-v="good">Good</button><button data-v="medium">Medium</button><button data-v="poor">Poor</button></div>
+      <div class="toggle" style="margin-top:12px"><div><b>Mixed or contaminated</b><div class="li-sub">Wet and dry thrown together</div></div><button class="switch" role="switch" aria-checked="false" id="contam" aria-label="Contaminated"></button></div>
+      <div class="preview"><div><span class="eyebrow">Household earns</span><b id="pvC">0 credits</b></div><div style="text-align:right"><span class="eyebrow">You earn</span><b id="pvR">₹0</b></div></div>
+      <button class="btn accent full big" id="saveRec">Save pickup</button>`);
+    const inputs = B.$$("[data-k]", s);
+    const calc = () => {
+      let base = 0, kg = 0;
+      for (const k in vals) { base += vals[k] * RATES[k]; kg += vals[k]; }
+      let credits = Math.round(base * ({ good: 1, medium: 0.7, poor: 0.4 })[quality]);
+      if (contaminated) credits = Math.round(credits * 0.5);
+      let pay = kg * 10; pay += quality === "good" && !contaminated ? pay * 0.2 : quality === "medium" ? pay * 0.1 : 0;
+      $("#pvC", s).textContent = credits + " credits"; $("#pvR", s).textContent = B.rupees(pay);
+    };
+    const set = (k, v) => { const cap = TYPES.find((t) => t[0] === k)[3]; vals[k] = Math.min(cap, Math.max(0, Math.round(v * 10) / 10)); inputs.find((i) => i.dataset.k === k).value = vals[k]; calc(); };
+    s.addEventListener("click", (e) => {
+      const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]"), q = e.target.closest("#qSeg button");
+      if (inc) set(inc.dataset.inc, vals[inc.dataset.inc] + 0.5);
+      if (dec) set(dec.dataset.dec, vals[dec.dataset.dec] - 0.5);
+      if (q) { quality = q.dataset.v; B.$$("#qSeg button", s).forEach((b) => b.classList.toggle("on", b === q)); calc(); }
+      if (e.target.closest("#contam")) { contaminated = !contaminated; $("#contam", s).setAttribute("aria-checked", contaminated); calc(); }
+    });
+    inputs.forEach((i) => i.addEventListener("change", () => set(i.dataset.k, parseFloat(i.value.replace(",", ".")) || 0)));
+    $("#saveRec", s).addEventListener("click", (e) => {
+      const householdId = $("#recHid", s).value.trim().toUpperCase();
+      if (!householdId) return B.toast("Enter or scan the household code", "err");
+      if (!Object.values(vals).some((v) => v > 0)) return B.toast("Add at least one weight", "err");
+      B.busy(e.currentTarget, async () => {
+        const pos = await getPosition();
+        const body = { householdId, ...vals, qualityRating: quality, contaminationDetected: contaminated, ...(pos || {}) };
+        try {
+          const r = await B.api("/api/collector/complete-pickup", { body });
+          s.remove();
+          B.toast("Saved · household +" + r.citizenCredits + " credits · you ₹" + r.totalCollectorPayout, "ok");
+          if (navigator.vibrate) navigator.vibrate(30);
+          state.routeFresh = false;
+          const current = (location.hash || "#today").slice(1);
+          show(current === "route" ? "route" : "today");
+        } catch (err) {
+          if (err.status === 0) { queuePickup(body); s.remove(); B.toast("No signal. Saved on this phone; it will sync automatically.", "ok"); return; }
+          B.toast(err.message, "err");
+        }
+      });
+    });
+  }
+
+  // ---------- location ----------
+  function getPosition() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ latitude: +p.coords.latitude.toFixed(6), longitude: +p.coords.longitude.toFixed(6) }),
+        () => resolve(null), { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 });
+    });
+  }
+
+  // ---------- offline queue ----------
+  const QKEY = "binly_collector_queue";
+  const readQ = () => { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { return []; } };
+  const writeQ = (q) => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {} renderSync(); };
+  function queuePickup(body) { const q = readQ(); q.push({ body, at: Date.now() }); writeQ(q); }
+  function renderSync() {
+    const n = readQ().length, bar = $("#syncbar");
+    bar.hidden = !n && navigator.onLine;
+    bar.classList.toggle("off", !navigator.onLine);
+    $("#syncText").textContent = !navigator.onLine ? "Offline" + (n ? " · " + n + " pickup" + (n > 1 ? "s" : "") + " waiting" : "") : n + " pickup" + (n > 1 ? "s" : "") + " waiting to sync";
+    $("#syncNow").hidden = !n || !navigator.onLine;
+  }
+  let syncing = false;
+  async function syncQueue() {
+    if (syncing || !navigator.onLine || !B.token()) return;
+    const q = readQ(); if (!q.length) return renderSync();
+    syncing = true;
+    const left = [];
+    let ok = 0;
+    for (const item of q) {
+      try { await B.api("/api/collector/complete-pickup", { body: item.body }); ok++; }
+      catch (e) {
+        if (e.status === 0) { left.push(item); continue; }
+        B.toast(item.body.householdId + ": " + e.message, "err"); // rejected by server (duplicate, limits): drop it
+      }
+    }
+    writeQ(left); syncing = false;
+    if (ok) { B.toast(ok + " offline pickup" + (ok > 1 ? "s" : "") + " synced", "ok"); show((location.hash || "#today").slice(1)); }
+  }
+  addEventListener("online", () => { renderSync(); syncQueue(); });
+  addEventListener("offline", renderSync);
+  $("#syncNow").addEventListener("click", (e) => B.busy(e.currentTarget, syncQueue));
+
+  document.addEventListener("click", (e) => { const r = e.target.closest("[data-record]"); if (r) openRecord(r.dataset.record, r.dataset.addr); });
+
+  // ---------- QR scan (BarcodeDetector where available, else type it) ----------
+  $("#scanBtn").addEventListener("click", async () => {
+    const supported = "BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+    const s = B.sheet(`<p class="eyebrow">Scan gate code</p><h3 style="font-size:22px;margin:4px 0 14px">Point at the QR on the gate</h3>
+      ${supported ? '<div class="scanbox"><video playsinline muted></video></div>' : '<div class="empty">Camera scanning isn\'t supported in this browser. Type the code printed under the QR instead.</div>'}
+      <div class="field" style="margin-top:14px"><label for="manualHid">Or type the code</label><input class="input mono" id="manualHid" placeholder="CHN-TNG-45892" autocapitalize="characters" /></div>
+      <button class="btn accent full big" id="useCode">Continue</button>`);
+    let stream = null, stop = false;
+    const cleanup = () => { stop = true; if (stream) stream.getTracks().forEach((t) => t.stop()); };
+    new MutationObserver((m, o) => { if (!s.isConnected) { cleanup(); o.disconnect(); } }).observe(B.sheetHost, { childList: true });
+    const done = (hid) => { const stopRow = state.route && [...state.route.pending, ...state.route.completed].find((x) => x.householdId === hid); s.remove(); openRecord(hid, stopRow && stopRow.address); };
+    $("#useCode", s).onclick = () => { const v = $("#manualHid", s).value.trim().toUpperCase(); if (!v) return B.toast("Enter the code", "err"); done(v); };
+    if (!supported) return;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const video = $("video", s); video.srcObject = stream; await video.play();
+      const det = new BarcodeDetector({ formats: ["qr_code"] });
+      const tick = async () => {
+        if (stop) return;
+        try {
+          const codes = await det.detect(video);
+          if (codes.length) {
+            let hid = codes[0].rawValue;
+            try { hid = JSON.parse(hid).household_id || hid; } catch (e) {}
+            if (navigator.vibrate) navigator.vibrate(40);
+            cleanup(); return done(String(hid).toUpperCase());
+          }
+        } catch (e) {}
+        requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) { B.toast("Camera unavailable: " + e.message, "err"); }
+  });
+
+  $("#rSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.filter = b.dataset.f; B.$$("#rSeg button").forEach((x) => x.classList.toggle("on", x === b)); renderStops(); });
+  $("#refresh").addEventListener("click", (e) => B.busy(e.currentTarget, () => show("today")));
+  $("#logout").onclick = () => B.logout();
+
+  function boot() {
+    const u = B.profile() || {};
+    B.$$("[data-name]").forEach((e) => (e.textContent = u.name || ""));
+    B.$$("[data-first]").forEach((e) => (e.textContent = (u.name || "").split(" ")[0]));
+    B.$$("[data-phone]").forEach((e) => (e.textContent = u.phone || ""));
+    B.$$("[data-initials]").forEach((e) => (e.textContent = B.initials(u.name)));
+    B.$$("[data-greet]").forEach((e) => (e.textContent = B.greeting()));
+    if (!boot.done) { boot.done = true; B.router(show); } else show((location.hash || "#today").slice(1));
+    renderSync(); syncQueue();
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const u = B.user();
+  if (u && u.role === "collector") showApp(); else { B.setToken(""); showAuth(); }
+})();
+</script>
+</body>
+</html>

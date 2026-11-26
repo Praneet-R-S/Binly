@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#7d3218" />
+<title>binly · Partner shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/binly.css" />
+<link rel="icon" href="/assets/icon.svg" />
+<style>
+  :root { --accent: #b9552f; --accent-deep: #7d3218; --accent-soft: #f7e6de; }
+  .shop-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; border-bottom: 1px solid var(--rule); background: var(--paper); position: sticky; top: 0; z-index: 10; }
+  .wrapx { max-width: 1040px; margin: 0 auto; padding: 28px; }
+  .redeem-box { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .code-in { font: 500 22px var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+  .check { margin-top: 16px; border-radius: 14px; padding: 18px; border: 2px solid var(--rule); background: var(--white); }
+  .check.good { border-color: var(--moss); }
+  .check.bad { border-color: var(--brick); background: #fdf3ef; }
+  .check .amt { font: 400 46px/1 var(--serif); margin: 6px 0; }
+  .scanbox { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 1; }
+  .scanbox video { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 760px) { .wrapx { padding: 18px; } .shop-top { padding: 12px 18px; } .redeem-box { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<section class="auth" id="auth" hidden>
+  <div class="auth-art">
+    <a class="brand" href="/"><span style="color:#f4d9cd" class="logo"></span><b>binly</b><small>Partner shop</small></a>
+    <div>
+      <p class="eyebrow" style="color:#f4d9cd">For partner shops</p>
+      <h1>Accept Binly<br/>vouchers.</h1>
+      <p>Customers pay with credits they earned by sorting their waste. You get paid for every voucher you accept.</p>
+    </div>
+    <span></span>
+  </div>
+  <div class="auth-form">
+    <form class="auth-box" id="loginForm" novalidate>
+      <h2>Shop sign in</h2>
+      <p>Use the shop code and PIN from the ward office.</p>
+      <div class="field"><label for="sc">Shop code</label><input class="input mono" id="sc" autocapitalize="characters" placeholder="P-RAJA-123" /></div>
+      <div class="field"><label for="pin">PIN</label><input class="input big" id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" /></div>
+      <button class="btn accent full big" type="submit">Sign in</button>
+      <p class="hint" style="text-align:center;margin-top:14px">Want to become a partner? Contact your ward office.</p>
+    </form>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="shop-top">
+    <a class="brand" href="/"><span style="color:var(--accent)" class="logo"></span><b>binly</b><small id="shopName">Partner</small></a>
+    <button class="btn ghost small" id="logout" data-icon="out">Sign out</button>
+  </header>
+  <main class="wrapx">
+    <div class="grid g2" style="margin-bottom:18px">
+      <div class="card">
+        <div class="card-head"><h3>Accept a voucher</h3><button class="btn ghost small" id="scanBtn" data-icon="qr">Scan</button></div>
+        <div class="redeem-box">
+          <input class="input code-in" id="code" placeholder="BN-XXXX-XXXX" maxlength="12" autocomplete="off" />
+          <button class="btn accent" id="checkBtn">Check</button>
+        </div>
+        <div id="checkOut"></div>
+      </div>
+      <div class="grid g2 keep2" style="align-content:start">
+        <div class="stat solid"><span class="eyebrow">Today</span><div class="k" id="sToday">—</div><div class="m" id="sTodayN">—</div></div>
+        <div class="stat"><span class="eyebrow">Owed to you</span><div class="k" id="sOwed">—</div><div class="m">paid by the ward office</div></div>
+        <div class="stat" style="grid-column:span 2"><span class="eyebrow">All time</span><div class="k" id="sAll">—</div><div class="m" id="sAllN">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-head"><h3>Accepted vouchers</h3><button class="btn ghost small" id="csvBtn">Download statement</button></div><ul class="list" id="recent"></ul></div>
+  </main>
+</div>
+
+<script src="/assets/binly.js"></script>
+<script>
+(function () {
+  const B = Binly, $ = B.$, html = B.html;
+  B.init({ role: "partner", tokenKey: "binly_partner" });
+  B.$$(".logo").forEach((e) => (e.innerHTML = B.logo));
+  B.fillIcons();
+
+  function showAuth() { $("#app").hidden = true; $("#auth").hidden = false; }
+  function showApp() { $("#auth").hidden = true; $("#app").hidden = false; const p = B.profile() || {}; $("#shopName").textContent = p.name || "Partner"; load(); }
+
+  $("#loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    B.busy($("#loginForm button"), async () => {
+      try {
+        const r = await B.api("/api/partner/login", { body: { code: $("#sc").value.trim(), pin: $("#pin").value }, noAuthRedirect: true });
+        B.setToken(r.token); B.setProfile(r.partner); $("#pin").value = ""; showApp();
+      } catch (err) { B.toast(err.message, "err"); }
+    });
+  });
+
+  let state_recent = [];
+  document.addEventListener("click", (e) => { if (e.target.id !== "csvBtn") return;
+    const rows = [["code","customer","claimed_at","rupees","status"], ...state_recent.map((v) => [v.code, v.customer, v.claimed_at, v.rupees, v.settled ? "paid" : "owed"])];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join(String.fromCharCode(10))], { type: "text/csv" }));
+    a.download = "binly-statement.csv"; a.click(); });
+  async function load() {
+    try {
+      const s = await B.api("/api/partner/summary"); state_recent = s.recent;
+      $("#sToday").textContent = B.rupees(s.today.rupees); $("#sTodayN").textContent = s.today.n + " voucher" + (s.today.n === 1 ? "" : "s");
+      $("#sOwed").textContent = B.rupees(s.owed);
+      $("#sAll").textContent = B.rupees(s.rupees); $("#sAllN").textContent = s.claimed + " vouchers accepted";
+      $("#recent").innerHTML = s.recent.length ? s.recent.map((v) => html`<li class="li"><div class="li-main"><div class="li-title mono">${v.code}</div>
+        <div class="li-sub">${v.customer} · ${B.date(v.claimed_at)} ${B.time(v.claimed_at)}</div></div>
+        <div style="text-align:right"><div class="li-meta">${B.rupees(v.rupees)}</div><span class="chip ${v.settled ? "green" : "yellow"}" style="margin-top:4px">${v.settled ? "paid" : "owed"}</span></div></li>`).join("")
+        : '<div class="empty">No vouchers accepted yet.</div>';
+    } catch (e) { if (e.status !== 401) B.toast(e.message, "err"); }
+  }
+
+  const norm = (v) => { v = v.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (v.startsWith("BN")) v = v.slice(2); return v.length >= 8 ? "BN-" + v.slice(0, 4) + "-" + v.slice(4, 8) : ""; };
+  async function check(raw) {
+    const code = norm(raw || $("#code").value);
+    if (!code) return B.toast("Enter the full code, like BN-AB12-CD34", "err");
+    $("#code").value = code;
+    try {
+      const v = await B.api("/api/partner/voucher/" + encodeURIComponent(code));
+      const ok = v.status === "issued";
+      const why = { claimed: "Already used on " + B.date(v.claimedAt), cancelled: "Cancelled by the customer", expired: "Expired" }[v.status];
+      $("#checkOut").innerHTML = html`<div class="check ${ok ? "good" : "bad"}"><p class="eyebrow">${ok ? "Valid voucher" : "Can't accept"}</p>
+        <div class="amt">${B.rupees(v.rupees)}</div><p class="muted" style="margin:0 0 14px">${v.customer} · ${v.credits} credits${ok ? " · valid till " + B.date(v.expiresAt) : ""}</p>
+        ${ok ? B.raw('<button class="btn accent full big" id="claimBtn">Accept ' + B.esc(B.rupees(v.rupees)) + "</button>") : B.raw('<b style="color:var(--brick)">' + B.esc(why) + "</b>")}</div>`;
+      if (ok) $("#claimBtn").addEventListener("click", (e) => B.busy(e.currentTarget, async () => {
+        try {
+          const r = await B.api("/api/partner/claim", { body: { code } });
+          $("#checkOut").innerHTML = html`<div class="check good"><p class="eyebrow">Accepted</p><div class="amt">${B.rupees(r.rupees)}</div><p class="muted" style="margin:0">Give the customer goods worth this amount. It's added to what you're owed.</p></div>`;
+          $("#code").value = ""; B.toast("Voucher accepted", "ok"); load();
+        } catch (err) { B.toast(err.message, "err"); check(code); }
+      }));
+    } catch (err) { $("#checkOut").innerHTML = html`<div class="check bad"><p class="eyebrow">Not found</p><p style="margin:0">${err.message}</p></div>`; }
+  }
+  $("#checkBtn").addEventListener("click", (e) => B.busy(e.currentTarget, () => check()));
+  $("#code").addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+
+  $("#scanBtn").addEventListener("click", async () => {
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) return B.toast("Scanning isn't supported in this browser. Type the code instead.", "err");
+    const s = B.sheet('<p class="eyebrow">Scan voucher</p><h3 style="font-size:22px;margin:4px 0 14px">Point at the QR on the customer\'s phone</h3><div class="scanbox"><video playsinline muted></video></div><button class="btn ghost full" style="margin-top:12px" data-close>Cancel</button>');
+    let stream, stop = false;
+    const end = () => { stop = true; if (stream) stream.getTracks().forEach((t) => t.stop()); s.remove(); };
+    s.addEventListener("click", (e) => { if (e.target === s || e.target.closest("[data-close]")) end(); });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const v = $("video", s); v.srcObject = stream; await v.play();
+      const det = new BarcodeDetector({ formats: ["qr_code"] });
+      const tick = async () => { if (stop) return; try { const c = await det.detect(v); if (c.length) { end(); return check(c[0].rawValue); } } catch (e) {} requestAnimationFrame(tick); };
+      tick();
+    } catch (e) { end(); B.toast("Camera unavailable: " + e.message, "err"); }
+  });
+
+  $("#logout").onclick = () => { B.setToken(""); B.setProfile(null); location.reload(); };
+  const u = B.user();
+  if (u && u.role === "partner") showApp(); else { B.setToken(""); showAuth(); }
+})();
+</script>
+</body>
+</html>

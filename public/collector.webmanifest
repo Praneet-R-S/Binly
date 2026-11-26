@@ -1,0 +1,14 @@
+{
+  "name": "binly Collector",
+  "short_name": "binly",
+  "description": "Your collection round: stops in order, record pickups, track earnings.",
+  "start_url": "/collector",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2ede3",
+  "theme_color": "#1e2a1f",
+  "icons": [
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

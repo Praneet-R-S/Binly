@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#23361f" />
+<title>binly · Household</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/binly.css" />
+<link rel="icon" href="/assets/icon.svg" />
+<style>
+  .status-card { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+  .light { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font: 400 14px var(--mono); color: #fff; }
+  .light.GREEN { background: var(--moss); box-shadow: 0 0 0 8px #e4ecd8; }
+  .light.YELLOW { background: var(--turmeric); box-shadow: 0 0 0 8px #f6ead0; }
+  .light.RED { background: var(--brick); box-shadow: 0 0 0 8px #f4ddd3; }
+  .quick-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .qa { display: grid; justify-items: start; gap: 10px; padding: 16px; border-radius: 12px; border: 1px solid var(--rule); background: var(--card); text-decoration: none; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .qa svg { width: 22px; height: 22px; color: var(--accent); }
+  .qa:hover { border-color: var(--accent); }
+  .drop { aspect-ratio: 1; border: 1.5px dashed var(--rule); border-radius: 16px; display: grid; place-items: center; text-align: center; background: var(--card); cursor: pointer; overflow: hidden; color: var(--ink-3); padding: 16px; }
+  .drop svg { width: 34px; height: 34px; margin: 0 auto 8px; color: var(--accent); }
+  .drop img { width: 100%; height: 100%; object-fit: cover; }
+  .verdict h2 { font-size: 34px; margin: 6px 0 12px; }
+  .verdict ol { padding-left: 18px; margin: 0; }
+  .verdict li { margin-bottom: 6px; }
+  .bin-tag { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 8px; }
+  .qr-big { background: #fff; border: 1px solid var(--rule); border-radius: 16px; padding: 18px; display: inline-block; }
+  .qr-big img { width: 220px; height: 220px; image-rendering: pixelated; display: block; }
+  .rank { font: 400 18px var(--serif); width: 34px; color: var(--ink-3); }
+  .rank.top { color: var(--accent); }
+  .li.me { background: var(--accent-soft); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+  .tx-amt.earned { color: var(--moss); }
+  .tx-amt.redeemed { color: var(--brick); }
+  .voucher-code { font: 500 24px var(--mono); letter-spacing: .08em; background: var(--white); border: 1.5px dashed var(--accent); border-radius: 12px; padding: 14px; text-align: center; margin: 14px 0; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+  .presets button { border: 1px solid var(--rule); background: var(--white); border-radius: 999px; padding: 6px 12px; font: 500 13px var(--mono); cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); color: var(--accent); }
+  .compost-list li { padding: 8px 0; border-top: 1px dashed var(--rule); }
+  .compost-list li:first-child { border-top: 0; }
+  .breakdown { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--paper-2); margin-top: 6px; }
+  .breakdown i { display: block; height: 100%; }
+  @media (max-width: 900px) {
+    .quick-acts { grid-template-columns: repeat(2, 1fr); }
+    .status-card { grid-template-columns: auto 1fr; }
+    .light { width: 58px; height: 58px; font-size: 12px; }
+  }
+  @media print { body * { visibility: hidden; } #printQR, #printQR * { visibility: visible; } #printQR { position: fixed; inset: 0; display: grid; place-items: center; } }
+  .sortgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.sortcell{display:flex;flex-direction:column;gap:4px;font-size:13px}.sortcell b{font-size:15px}
+  @media(max-width:640px){.sortgrid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<section class="auth" id="auth" hidden>
+  <div class="auth-art">
+    <a class="brand" href="/"><span style="color:#9bbf5c" id="logoA"></span><b>binly</b><small>Household</small></a>
+    <div>
+      <p class="eyebrow" style="color:#9bbf5c">For homes in Chennai</p>
+      <h1>Your bin,<br/>your credits.</h1>
+      <p>Hand over sorted waste every morning. Watch the credits come in, and spend them at shops on your street.</p>
+    </div>
+    <svg class="art" viewBox="0 0 400 140" style="width:100%;max-width:420px;opacity:.9" aria-hidden="true">
+      <rect x="20" y="40" width="80" height="100" rx="8" fill="#3f5f35"/><rect x="12" y="28" width="96" height="16" rx="6" fill="#9bbf5c"/>
+      <rect x="140" y="20" width="80" height="120" rx="8" fill="#5f8ea0"/><rect x="132" y="8" width="96" height="16" rx="6" fill="#9cc3cf"/>
+      <rect x="260" y="60" width="80" height="80" rx="8" fill="#b9552f"/><rect x="252" y="48" width="96" height="16" rx="6" fill="#e7a98f"/>
+    </svg>
+  </div>
+  <div class="auth-form">
+    <!-- sign in -->
+    <div class="auth-box" id="signin">
+      <h2>Sign in</h2>
+      <p>We'll text a 6-digit code to your registered mobile.</p>
+      <div data-step="phone">
+        <div class="field"><label for="ph">Mobile number</label><input class="input" id="ph" name="phone" inputmode="tel" autocomplete="tel" placeholder="98765 43210" /></div>
+        <button class="btn accent full big" data-send>Send code</button>
+      </div>
+      <div data-step="code" hidden>
+        <div class="otp-sent">Code sent to <b data-sent-to></b>. It's valid for 5 minutes.</div>
+        <div class="field"><label for="cd">6-digit code</label><input class="input big" id="cd" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" /></div>
+        <button class="btn accent full big" data-verify>Sign in</button>
+        <p class="hint" style="text-align:center; margin-top:14px"><button class="linkbtn" data-resend>Resend code</button> · <button class="linkbtn" data-change>Change number</button></p>
+      </div>
+      <p class="auth-switch">New to Binly? <button class="linkbtn" id="toReg">Register your home</button></p>
+      <div class="auth-foot"><span>Collector? <a href="/collector">Collector app</a></span><span><a href="/ward">Ward office</a></span></div>
+    </div>
+    <!-- register -->
+    <div class="auth-box" id="register" hidden>
+      <h2>Register your home</h2>
+      <p>One account per household. You'll get a door code for the collector to scan.</p>
+      <form id="regForm" novalidate>
+        <div class="field"><label for="rName">Your name</label><input class="input" id="rName" required maxlength="80" autocomplete="name" placeholder="Lakshmi R." /></div>
+        <div class="field"><label for="rPhone">Mobile number</label><input class="input" id="rPhone" required inputmode="tel" autocomplete="tel" placeholder="98765 43210" /></div>
+        <div class="field"><label for="rAddr">House address</label><input class="input" id="rAddr" required maxlength="200" autocomplete="street-address" placeholder="12, Anna Street" /></div>
+        <div class="row keep">
+          <div class="field"><label for="rArea">Area</label><input class="input" id="rArea" required maxlength="60" list="areas" placeholder="T. Nagar" /></div>
+          <div class="field"><label for="rWard">Ward</label><input class="input" id="rWard" maxlength="30" placeholder="Ward 1" /></div>
+        </div>
+        <datalist id="areas"><option>T. Nagar</option><option>Adyar</option><option>Mylapore</option><option>Anna Nagar</option><option>Velachery</option><option>Besant Nagar</option></datalist>
+        <div class="field"><label for="rEmail">Email <span class="muted" style="font-weight:400">(optional)</span></label><input class="input" id="rEmail" type="email" maxlength="120" autocomplete="email" /></div>
+        <button class="btn accent full big" type="submit">Create account</button>
+      </form>
+      <p class="auth-switch">Already registered? <button class="linkbtn" id="toSign">Sign in</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="/"><span style="color:var(--moss)" class="logo"></span><b>binly</b><small>Household</small></a>
+    <nav>
+      <a class="nav-a" data-go="home" data-icon="home">Home</a>
+      <a class="nav-a" data-go="bin" data-icon="camera">Which bin?</a>
+      <a class="nav-a" data-go="wallet" data-icon="wallet">Wallet</a>
+      <a class="nav-a" data-go="history" data-icon="list">Pickups</a>
+      <a class="nav-a" data-go="door" data-icon="qr">Door code</a>
+      <a class="nav-a" data-go="street" data-icon="trophy">My street</a>
+      <a class="nav-a" data-go="compost" data-icon="leaf">Composting</a>
+      <a class="nav-a" data-go="account" data-icon="user">Account</a>
+    </nav>
+    <div class="side-foot"><div class="who"><div class="avatar" data-initials></div><div style="min-width:0"><b data-name></b><span data-hid></span></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" href="/"><span style="color:var(--moss)" class="logo"></span><b>binly</b></a>
+    <button class="avatar" data-go="account" data-initials style="border:0;cursor:pointer"></button>
+  </header>
+
+  <main class="main">
+    <!-- HOME -->
+    <section class="view" id="v-home">
+      <div class="card" id="hRemind" hidden style="background:var(--accent-soft);border-color:transparent;margin-bottom:16px"><b>Pickup today.</b> <span class="muted" style="color:var(--ink-2)">Put both bins at the gate by 7:30 AM and keep your door QR handy.</span></div>
+      <div class="view-head"><div><p class="eyebrow" data-hid></p><h1><span data-greet></span>, <span data-first></span></h1></div>
+        <button class="btn ghost small" data-refresh data-icon="refresh">Refresh</button></div>
+      <div class="grid g3" style="margin-bottom:18px">
+        <div class="card span2 status-card">
+          <div class="light" id="hLight">—</div>
+          <div><p class="eyebrow">Sorting status</p><h3 style="font-size:24px;margin:4px 0 6px" id="hStatusTitle">—</h3><p class="muted" style="margin:0" id="hStatusText">—</p></div>
+        </div>
+        <div class="stat solid"><span class="eyebrow">Credits</span><div class="k" id="hCredits">—</div><div class="m">worth <span id="hWorth">—</span></div></div>
+      </div>
+      <div class="grid g3 keep2" style="margin-bottom:22px">
+        <div class="stat"><span class="eyebrow">Pickups this month</span><div class="k" id="hMonth">—</div></div>
+        <div class="stat"><span class="eyebrow">Last pickup</span><div class="k" style="font-size:24px;margin-top:14px" id="hLast">—</div><div class="m" id="hLastMeta"></div></div>
+        <div class="stat"><span class="eyebrow">Street rank</span><div class="k" id="hRank">—</div><div class="m" id="hArea"></div></div>
+      </div>
+      <p class="eyebrow" style="margin-bottom:10px">Quick actions</p>
+      <div class="quick-acts">
+        <a class="qa" data-go="bin" data-icon="camera">Check an item</a>
+        <a class="qa" data-go="wallet" data-icon="coin">Spend credits</a>
+        <a class="qa" data-go="door" data-icon="qr">Show door code</a>
+        <a class="qa" id="qaMissed" data-icon="alert">Missed pickup?</a>
+      </div>
+    <div class="card" style="margin-top:16px"><div class="card-head"><h3>What goes where</h3></div><div class="sortgrid"><div class="sortcell"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 14h24l-2.5 24h-19z" fill="#3f5f35" opacity=".18"/><path d="M10 14h24l-2.5 24h-19zM8 10h28" stroke="#3f5f35" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M22 20c-4 3-4 9 0 13 4-4 4-10 0-13z" fill="#3f5f35"/></svg><b>Wet</b><span class="muted">Peels, leftovers, tea leaves, flowers</span></div><div class="sortcell"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 14h24l-2.5 24h-19z" fill="#5f8ea0" opacity=".18"/><path d="M10 14h24l-2.5 24h-19zM8 10h28" stroke="#5f8ea0" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="16" y="20" width="12" height="13" rx="1" fill="none" stroke="#5f8ea0" stroke-width="2"/><path d="M18 24h8M18 28h6" stroke="#5f8ea0" stroke-width="2"/></svg><b>Dry</b><span class="muted">Paper, cartons, cloth, wrappers</span></div><div class="sortcell"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 14h24l-2.5 24h-19z" fill="#b8862a" opacity=".18"/><path d="M10 14h24l-2.5 24h-19zM8 10h28" stroke="#b8862a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 19h6v3l2 2v10h-10V24l2-2z" fill="none" stroke="#b8862a" stroke-width="2" stroke-linejoin="round"/></svg><b>Recyclable</b><span class="muted">Bottles, cans, clean plastic, glass</span></div><div class="sortcell"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 14h24l-2.5 24h-19z" fill="#b9552f" opacity=".18"/><path d="M10 14h24l-2.5 24h-19zM8 10h28" stroke="#b9552f" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="17" y="19" width="10" height="15" rx="2" fill="none" stroke="#b9552f" stroke-width="2"/><path d="M20 22h4" stroke="#b9552f" stroke-width="2"/></svg><b>E-waste</b><span class="muted">Batteries, chargers, bulbs, old phones</span></div></div></div>
+    </section>
+
+    <!-- WHICH BIN -->
+    <section class="view" id="v-bin">
+      <div class="view-head"><div><h1>Which bin?</h1><p>Photograph one item on a plain background. We'll tell you where it goes.</p></div></div>
+      <div class="grid g2">
+        <label class="drop" id="drop" for="photo"><div><span data-icon="camera"></span><b style="color:var(--ink)">Take or choose a photo</b><br/><span style="font-size:13px">JPG or PNG</span></div></label>
+        <input id="photo" type="file" accept="image/*" capture="environment" hidden />
+        <div class="card verdict" id="verdict">
+          <p class="eyebrow">Result</p>
+          <h2 class="muted">Waiting for a photo</h2>
+          <p class="muted">Tips: one item at a time, good light, fill the frame.</p>
+          <hr style="border:0;border-top:1px solid var(--rule);margin:18px 0" />
+          <p class="eyebrow" style="margin-bottom:10px">The four bins</p>
+          <p style="margin:4px 0"><span class="bin-tag" style="background:#3f5f35"></span>Wet: food, peels, flowers</p>
+          <p style="margin:4px 0"><span class="bin-tag" style="background:#5f8ea0"></span>Dry: paper, plastic, cans, glass</p>
+          <p style="margin:4px 0"><span class="bin-tag" style="background:#b9552f"></span>E-waste: phones, cables, chargers</p>
+          <p style="margin:4px 0"><span class="bin-tag" style="background:#1e2a1f"></span>Hazardous: batteries, medicines, paint</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WALLET -->
+    <section class="view" id="v-wallet">
+      <div class="view-head"><div><h1>Wallet</h1><p>1 credit = ₹0.50. Spend at partner shops.</p></div></div>
+      <div class="grid g3 keep2" style="margin-bottom:18px">
+        <div class="stat solid"><span class="eyebrow">Balance</span><div class="k" id="wBal">—</div><div class="m" id="wBalR">—</div></div>
+        <div class="stat"><span class="eyebrow">Earned</span><div class="k" id="wEarn">—</div></div>
+        <div class="stat"><span class="eyebrow">Spent</span><div class="k" id="wSpent">—</div></div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-head"><h3>Spend credits</h3></div>
+          <label for="redeemAmt">How many credits?</label>
+          <input class="input" id="redeemAmt" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 200" />
+          <div class="presets"><button data-amt="50">50</button><button data-amt="100">100</button><button data-amt="200">200</button><button data-amt="500">500</button></div>
+          <div class="field"><label for="partner">At</label>
+            <select class="input" id="partner"><option value="">Loading shops…</option></select></div>
+          <p class="hint" id="redeemPreview">Worth ₹0.00</p>
+          <button class="btn accent full" id="redeemBtn" style="margin-top:12px">Get voucher</button>
+          <p class="hint">You'll get a code to show at the shop. Unused vouchers can be cancelled for a full refund, and expire after 30 days.</p>
+        </div>
+        <div class="card span2" id="vCard" hidden>
+          <div class="card-head"><h3>My vouchers</h3><span class="eyebrow">show the code at the shop</span></div>
+          <ul class="list" id="vList"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Activity</h3><span class="eyebrow" id="txCount"></span></div>
+          <ul class="list" id="txList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view" id="v-history">
+      <div class="view-head"><div><h1>Pickups</h1><p>Your last 30 collections and what each one earned.</p></div></div>
+      <div class="grid g3 keep2" style="margin-bottom:18px" id="histStats"></div>
+      <div class="card" style="margin-bottom:18px"><div class="card-head"><h3>Collections</h3><button class="btn ghost small" id="missedBtn">Report missed pickup</button></div><ul class="list" id="histList"></ul></div>
+      <div class="card"><div class="card-head"><h3>My reports</h3><span class="eyebrow">to the ward office</span></div><ul class="list" id="issueList"></ul></div>
+    </section>
+
+    <!-- DOOR -->
+    <section class="view" id="v-door">
+      <div class="view-head"><div><h1>Door code</h1><p>Stick this on your gate. The collector scans it to log your pickup.</p></div>
+        <button class="btn ghost small" id="printBtn">Print</button></div>
+      <div class="grid g2">
+        <div class="card" style="text-align:center" id="printQR"><div id="qrBox"><div class="empty">Loading…</div></div></div>
+        <div class="card">
+          <div class="card-head"><h3>Household details</h3></div>
+          <ul class="list" id="doorInfo"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- STREET -->
+    <section class="view" id="v-street">
+      <div class="view-head"><div><h1>My street</h1><p id="streetSub">Top households in your area by credits earned.</p></div></div>
+      <div class="grid g3">
+        <div class="stat solid"><span class="eyebrow">Your rank</span><div class="k" id="sRank">—</div><div class="m" id="sRankMeta"></div></div>
+        <div class="card span2"><ul class="list" id="board"></ul></div>
+      </div>
+    </section>
+
+    <!-- COMPOST -->
+    <section class="view" id="v-compost">
+      <div class="view-head"><div><h1>Compost at home</h1><p>Turn the wet bin into soil in 60–90 days.</p></div></div>
+      <div class="grid g2" id="compostBox"><div class="empty">Loading…</div></div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="view" id="v-account">
+      <div class="view-head"><div><h1>Account</h1></div></div>
+      <div class="grid g2">
+        <div class="card"><div class="card-head"><h3>Profile</h3></div><ul class="list" id="profile"></ul></div>
+        <div class="card"><div class="card-head"><h3>Session</h3></div>
+          <p class="muted" style="margin-top:0">You're signed in on this device. Signing out removes your session from this browser.</p>
+          <button class="btn danger" id="logout" data-icon="out">Sign out</button></div>
+        <div class="card span2"><div class="card-head"><h3>Your data</h3></div>
+          <p class="muted" style="margin-top:0">Download everything Binly holds about your household, or delete your account. Deleting removes your name, number, address, wallet and vouchers. Anonymous pickup totals stay in ward reports.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="exportBtn">Download my data</button><button class="btn danger" id="deleteBtn">Delete my account</button></div></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab" data-go="home" data-icon="home">Home</button>
+    <button class="tab" data-go="bin" data-icon="camera">Bin check</button>
+    <button class="tab" data-go="wallet" data-icon="wallet">Wallet</button>
+    <button class="tab" data-go="history" data-icon="list">Pickups</button>
+    <button class="tab" id="moreTab" data-icon="more">More</button>
+  </nav>
+</div>
+
+<script src="/assets/binly.js"></script>
+<script>
+(function () {
+  const B = Binly, $ = B.$, html = B.html;
+  B.init({ role: "citizen", tokenKey: "binly_household" });
+  B.$$(".logo, #logoA").forEach((e) => (e.innerHTML = B.logo));
+  B.fillIcons();
+
+  const state = {};
+  const BINS = {
+    wet_waste: ["Wet bin", "#3f5f35"], dry_waste: ["Dry bin", "#5f8ea0"],
+    recyclable_plastic: ["Dry bin · recyclable plastic", "#5f8ea0"], recyclable_metal: ["Dry bin · recyclable metal", "#5f8ea0"],
+    ewaste: ["E-waste box", "#b9552f"], hazardous: ["Hazardous · keep separate", "#1e2a1f"], unknown: ["Not sure yet", "#7c8578"],
+  };
+  const STATUS = {
+    GREEN: ["Well sorted", "Your last pickup was clean and fully sorted. Full credit rate."],
+    YELLOW: ["Could be better", "Some mixing in your last pickup, or no pickup yet. Keep wet and dry apart for full credits."],
+    RED: ["Needs attention", "Your last pickup was poorly sorted, so it earned 40% of the rate. Check the bin guide."],
+  };
+
+  // ---------- auth ----------
+  function showAuth() { $("#app").hidden = true; $("#auth").hidden = false; }
+  function showApp() { $("#auth").hidden = true; $("#app").hidden = false; boot(); }
+  $("#toReg").onclick = () => { $("#signin").hidden = true; $("#register").hidden = false; };
+  $("#toSign").onclick = () => { $("#register").hidden = true; $("#signin").hidden = false; };
+  B.otpLogin($("#signin"), { role: "citizen", onDone: showApp });
+
+  $("#regForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const body = { role: "citizen", name: $("#rName").value.trim(), phone: $("#rPhone").value.replace(/[\s-]/g, ""), address: $("#rAddr").value.trim(), area: $("#rArea").value.trim(), ward: $("#rWard").value.trim() || undefined, email: $("#rEmail").value.trim() || undefined };
+    if (!body.name || !body.address || !body.area) return B.toast("Name, address and area are needed", "err");
+    if (!/^\+?\d{10,13}$/.test(body.phone)) return B.toast("Enter a valid mobile number", "err");
+    B.busy(e.submitter || $("#regForm button"), async () => {
+      try {
+        await B.api("/api/auth/register", { body, noAuthRedirect: true });
+        B.toast("Home registered. Sign in with the code we send you.", "ok");
+        $("#register").hidden = true; $("#signin").hidden = false;
+        $("#ph").value = body.phone; $("[data-send]").click();
+      } catch (err) { B.toast(err.message, "err"); }
+    });
+  });
+
+  // ---------- data ----------
+  async function loadHome() {
+    const [d, lb] = await Promise.all([B.api("/api/citizen/dashboard"), B.api("/api/citizen/leaderboard").catch(() => null)]);
+    state.dash = d;
+    try { if (!localStorage.getItem("binly_onboarded")) { localStorage.setItem("binly_onboarded", "1");
+      B.sheet(`<h3 style="font-size:24px">Welcome to Binly</h3><ol style="padding-left:18px;line-height:1.8">
+        <li><b>Keep two bins</b>: wet (food, peels) and dry (paper, plastic, metal).</li>
+        <li><b>Show your door QR</b> to the collector on pickup day.</li>
+        <li><b>Earn credits</b> for clean segregation, and spend them at partner shops.</li></ol>
+        <p class="muted">Not sure about an item? Use <b>Check an item</b> to snap a photo.</p>`); } } catch (e) {}
+    B.$$("[data-hid]").forEach((e) => (e.textContent = d.household.id));
+    const s = STATUS[d.status] || STATUS.YELLOW;
+    $("#hLight").className = "light " + d.status; $("#hLight").textContent = d.status;
+    $("#hStatusTitle").textContent = s[0]; $("#hStatusText").textContent = s[1];
+    $("#hCredits").textContent = B.n(d.credits); $("#hWorth").textContent = B.rupees(d.creditValue);
+    $("#hMonth").textContent = d.monthlyPickups; $("#hArea").textContent = d.household.area;
+    if (lb) $("#hRank").textContent = typeof lb.userRank === "number" ? "#" + lb.userRank : "—";
+    const hist = await B.api("/api/citizen/history").catch(() => []);
+    state.history = hist;
+    if (hist.length) { $("#hLast").textContent = B.date(hist[0].pickup_date); $("#hLastMeta").textContent = hist[0].credits_earned + " credits · " + hist[0].quality_rating; }
+    const ist = new Date(Date.now() + 330 * 60000), todayIst = ist.toISOString().slice(0, 10);
+    $("#hRemind").hidden = !(ist.getUTCHours() < 11 && !(hist[0] && String(hist[0].pickup_date).slice(0, 10) === todayIst));
+    if (!hist.length) { $("#hLast").textContent = "None yet"; $("#hLastMeta").textContent = "Your first pickup will show here"; }
+  }
+
+  async function loadPartners() {
+    if (state.partners) return;
+    state.partners = await B.api("/api/citizen/partners");
+    $("#partner").innerHTML = state.partners.length
+      ? state.partners.map((p) => html`<option value="${p.id}">${p.name}${p.area ? " · " + p.area : ""}</option>`).join("")
+      : '<option value="">No partner shops yet</option>';
+  }
+  async function loadVouchers() {
+    const vs = await B.api("/api/citizen/vouchers");
+    $("#vCard").hidden = !vs.length;
+    const chip = { issued: "green", claimed: "blue", cancelled: "plain" };
+    $("#vList").innerHTML = vs.map((v) => html`<li class="li"><div class="li-main"><div class="li-title mono">${v.code}</div>
+      <div class="li-sub">${v.partner} · ${B.rupees(v.rupees)} · ${v.status === "issued" ? "valid till " + B.date(v.expires_at) : v.status === "claimed" ? "used " + B.date(v.claimed_at) : "cancelled"}</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="chip ${chip[v.status]}">${v.status === "issued" ? ((new Date(v.expires_at.replace(" ","T")+"Z") - Date.now()) < 5*864e5 ? "expires soon" : "ready") : v.status}</span>
+      ${v.status === "issued" ? B.raw(html`<button class="btn ghost small" data-vshow="${v.code}">Show</button><button class="btn ghost small" data-vcancel="${v.code}">Cancel</button>`) : ""}</div></li>`).join("");
+  }
+  async function showVoucher(code, extra) {
+    const q = await B.api("/api/citizen/vouchers/" + encodeURIComponent(code) + "/qr");
+    B.sheet(html`<p class="eyebrow">Show this at the shop</p><h3 style="font-size:24px;margin:4px 0">${extra || "Your voucher"}</h3>
+      <div style="text-align:center;margin-top:12px"><img src="${q.qr}" alt="Voucher QR" style="width:200px;height:200px;image-rendering:pixelated" /></div>
+      <div class="voucher-code">${code}</div><p class="hint" style="text-align:center">The shop enters or scans this code. It works once.</p>
+      <button class="btn full" data-close>Done</button>`);
+  }
+
+  async function loadWallet() {
+    loadPartners().catch(() => {});
+    loadVouchers().catch(() => {});
+    const w = await B.api("/api/citizen/wallet");
+    state.wallet = w;
+    $("#wBal").textContent = B.n(w.balance); $("#wBalR").textContent = B.rupees(w.rupeeValue);
+    $("#wEarn").textContent = B.n(w.totalEarned); $("#wSpent").textContent = B.n(w.totalRedeemed);
+    $("#txCount").textContent = w.transactions.length ? "last " + w.transactions.length : "";
+    $("#txList").innerHTML = w.transactions.length ? w.transactions.map((t) => html`
+      <li class="li"><div class="li-main"><div class="li-title">${t.description || t.type}</div><div class="li-sub">${B.date(t.date)} · ${t.type}</div></div>
+      <div class="li-meta tx-amt ${t.type}">${t.type === "redeemed" ? "−" : "+"}${B.n(t.amount)}</div></li>`).join("")
+      : '<div class="empty">No activity yet.</div>';
+  }
+
+  async function loadHistory() {
+    loadIssues().catch(() => {});
+    const h = state.history || (await B.api("/api/citizen/history"));
+    state.history = h;
+    const tot = h.reduce((a, p) => { a.kg += (p.wet_waste_kg || 0) + (p.dry_waste_kg || 0) + (p.recyclables_kg || 0) + (p.ewaste_kg || 0); a.cr += p.credits_earned || 0; a.good += p.quality_rating === "good" ? 1 : 0; return a; }, { kg: 0, cr: 0, good: 0 });
+    $("#histStats").innerHTML = html`
+      <div class="stat"><span class="eyebrow">Handed over</span><div class="k">${B.kg(tot.kg)}</div></div>
+      <div class="stat"><span class="eyebrow">Credits earned</span><div class="k">${B.n(tot.cr)}</div></div>
+      <div class="stat"><span class="eyebrow">Well sorted</span><div class="k">${h.length ? Math.round((tot.good / h.length) * 100) : 0}%</div></div>`;
+    $("#histList").innerHTML = h.length ? h.map((p) => {
+      const parts = [["wet", p.wet_waste_kg, "#3f5f35"], ["dry", p.dry_waste_kg, "#5f8ea0"], ["recyclable", p.recyclables_kg, "#dba13a"], ["e-waste", p.ewaste_kg, "#b9552f"]];
+      const total = parts.reduce((s, x) => s + (x[1] || 0), 0) || 1;
+      const q = { good: "green", medium: "yellow", poor: "red" }[p.quality_rating] || "plain";
+      return html`<li class="li" style="align-items:flex-start">
+        <div class="li-main"><div class="li-title">${B.date(p.pickup_date)} <span class="muted" style="font-weight:400">· ${B.time(p.pickup_date)}</span></div>
+          <div class="li-sub">${B.raw(parts.filter((x) => x[1]).map((x) => B.esc(x[0]) + " " + B.esc(x[1]) + " kg").join(" · "))}${p.contamination_detected ? " · contaminated" : ""}</div>
+          <div class="breakdown">${B.raw(parts.map((x) => '<i style="width:' + ((x[1] || 0) / total) * 100 + "%;background:" + x[2] + '"></i>').join(""))}</div></div>
+        <div style="text-align:right"><div class="li-meta">+${p.credits_earned}</div><span class="chip ${q}" style="margin-top:6px">${p.quality_rating}</span>
+          <div style="margin-top:6px">${p.disputed ? B.raw('<span class="li-sub">disputed</span>') : (Date.now() - new Date(String(p.pickup_date).replace(" ", "T") + "Z") < 7 * 864e5 ? B.raw(html`<button class="linkbtn" style="font-size:12px" data-dispute="${p.id}">Report a problem</button>`) : "")}</div></div></li>`;
+    }).join("") : '<div class="empty">No pickups yet. Put your sorted bins out in the morning.</div>';
+  }
+
+  async function loadIssues() {
+    const list = await B.api("/api/citizen/issues");
+    const chip = { open: "yellow", resolved: "green", rejected: "red" };
+    $("#issueList").innerHTML = list.length ? list.map((i) => html`<li class="li"><div class="li-main"><div class="li-title">${i.kind === "missed" ? "Missed pickup" : "Pickup #" + i.pickup_id + " disputed"}</div>
+      <div class="li-sub">${B.date(i.created_at)}${i.message ? " · " + i.message : ""}${i.resolution ? " · Ward: " + i.resolution : ""}</div></div><span class="chip ${chip[i.status]}">${i.status}</span></li>`).join("")
+      : '<div class="empty">No reports. If a pickup was missed or rated wrongly, tell us here.</div>';
+  }
+  function reportSheet(kind, pickupId) {
+    const s = B.sheet(html`<p class="eyebrow">${kind === "missed" ? "Missed pickup" : "Pickup #" + pickupId}</p>
+      <h3 style="font-size:24px;margin:4px 0 14px">${kind === "missed" ? "No one came today?" : "What was wrong?"}</h3>
+      <div class="field"><label for="issueMsg">${kind === "missed" ? "Anything the ward should know (optional)" : "Describe the problem"}</label>
+      <textarea class="input" id="issueMsg" rows="3" maxlength="500" placeholder="${kind === "missed" ? "Bins were out by 7 am" : "My bags were well sorted but rated poor"}"></textarea></div>
+      <div class="row keep"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="issueSend">Send to ward office</button></div>`);
+    $("#issueSend", s).addEventListener("click", (e) => B.busy(e.currentTarget, async () => {
+      try { const r = await B.api("/api/citizen/issues", { body: { kind, pickupId, message: $("#issueMsg", s).value } }); s.remove(); B.toast(r.message, "ok"); state.history = null; if ((location.hash || "").includes("history")) loadHistory(); }
+      catch (err) { B.toast(err.message, "err"); }
+    }));
+  }
+
+  async function loadDoor() {
+    const q = await B.api("/api/citizen/qr-code");
+    $("#qrBox").innerHTML = html`<div class="qr-big"><img src="${q.qrCode}" alt="Door QR code" /></div>
+      <p class="mono" style="font-size:20px;margin:14px 0 0;letter-spacing:.06em">${q.householdId}</p>`;
+    $("#doorInfo").innerHTML = html`
+      <li class="li"><span class="muted">Household code</span><b class="mono">${q.householdId}</b></li>
+      <li class="li"><span class="muted">Address</span><b>${q.address}</b></li>
+      <li class="li"><span class="muted">Area</span><b>${q.area}</b></li>
+      <li class="li"><span class="muted">Ward</span><b>${q.ward || "—"}</b></li>`;
+  }
+
+  async function loadStreet() {
+    const lb = await B.api("/api/citizen/leaderboard");
+    const me = B.profile();
+    $("#sRank").textContent = typeof lb.userRank === "number" ? "#" + lb.userRank : "—";
+    $("#sRankMeta").textContent = "of " + lb.leaderboard.length + " households" + (state.dash ? " in " + state.dash.household.area : "");
+    $("#board").innerHTML = lb.leaderboard.length ? lb.leaderboard.map((e) => html`
+      <li class="li ${e.rank === lb.userRank ? "me" : ""}"><span class="rank ${e.rank <= 3 ? "top" : ""}">${e.rank}</span>
+      <div class="li-main"><div class="li-title">${e.name}${e.rank === lb.userRank ? " (you)" : ""}</div><div class="li-sub">${e.address}</div></div>
+      <div class="li-meta">${B.n(e.credits)} cr</div></li>`).join("") : '<div class="empty">No one on the board yet.</div>';
+  }
+
+  async function loadCompost() {
+    const c = await B.api("/api/citizen/compost-guide");
+    const ul = (arr) => B.raw("<ul class='list compost-list'>" + arr.map((x) => "<li>" + B.esc(x) + "</li>").join("") + "</ul>");
+    $("#compostBox").innerHTML = html`
+      <div class="card span2"><div class="card-head"><h3>Six steps</h3></div>
+        <ol style="margin:0;padding-left:20px">${c.quickStart.map((s) => B.raw("<li style='margin-bottom:8px'>" + B.esc(s) + "</li>"))}</ol></div>
+      <div class="card"><div class="card-head"><h3>Goes in</h3><span class="chip green">yes</span></div>${ul(c.canCompost)}</div>
+      <div class="card"><div class="card-head"><h3>Keep out</h3><span class="chip red">no</span></div>${ul(c.cannotCompost)}</div>
+      <div class="card span2"><div class="card-head"><h3>If something goes wrong</h3></div>
+        <ul class="list">${c.troubleshooting.map((t) => B.raw("<li class='li' style='display:block'><b>" + B.esc(t.problem) + "</b><div class='li-sub'>" + B.esc(t.solution) + "</div></li>"))}</ul></div>`;
+  }
+
+  function loadAccount() {
+    const u = B.profile() || {};
+    $("#profile").innerHTML = html`
+      <li class="li"><span class="muted">Name</span><b>${u.name}</b></li>
+      <li class="li"><span class="muted">Mobile</span><b class="mono">${u.phone}</b></li>
+      <li class="li"><span class="muted">Email</span><b>${u.email || "—"}</b></li>
+      <li class="li"><span class="muted">Household</span><b class="mono">${state.dash ? state.dash.household.id : "—"}</b></li>
+      <li class="li"><span class="muted">Address</span><b>${state.dash ? state.dash.household.address : "—"}</b></li>`;
+  }
+
+  const loaders = { home: loadHome, wallet: loadWallet, history: loadHistory, door: loadDoor, street: loadStreet, compost: loadCompost, account: loadAccount };
+  async function show(name) {
+    const fn = loaders[name]; if (!fn) return;
+    try { await fn(); } catch (e) { if (e.status !== 401) B.toast(e.message, "err"); }
+  }
+
+  // ---------- interactions ----------
+  B.$$("[data-refresh]").forEach((b) => b.addEventListener("click", () => B.busy(b, async () => { state.history = null; await show("home"); B.toast("Up to date"); })));
+
+  const amt = $("#redeemAmt");
+  amt.addEventListener("input", () => ($("#redeemPreview").textContent = "Worth " + B.rupees((parseInt(amt.value) || 0) * 0.5)));
+  B.$$("[data-amt]").forEach((b) => b.addEventListener("click", () => { amt.value = b.dataset.amt; amt.dispatchEvent(new Event("input")); }));
+  $("#redeemBtn").addEventListener("click", (e) => {
+    const n = parseInt(amt.value);
+    if (!n || n < 1) return B.toast("Enter how many credits to spend", "err");
+    if (state.wallet && n > state.wallet.balance) return B.toast("You have " + state.wallet.balance + " credits", "err");
+    if (!$("#partner").value) return B.toast("No partner shop to redeem at yet", "err");
+    const where = $("#partner").selectedOptions[0].textContent;
+    const s = B.sheet(html`<h3 style="font-size:24px">Spend ${B.n(n)} credits?</h3>
+      <p class="muted">You'll get a ${B.rupees(n * 0.5)} voucher for ${where}. You can cancel it for a refund until the shop uses it.</p>
+      <div class="row keep" style="margin-top:18px"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="confirmRedeem">Confirm</button></div>`);
+    $("#confirmRedeem", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+      try {
+        const r = await B.api("/api/citizen/redeem-credits", { body: { amount: n, partnerId: Number($("#partner").value) } });
+        s.remove(); amt.value = ""; amt.dispatchEvent(new Event("input"));
+        await loadWallet();
+        showVoucher(r.voucher.code, B.rupees(r.voucher.rupees) + " at " + r.voucher.partner);
+      } catch (err) { B.toast(err.message, "err"); }
+    }));
+  });
+
+  // photo check
+  function shrink(f) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => { const k = Math.min(1, 720 / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL("image/jpeg", 0.85)); };
+      img.onerror = () => rej(new Error("That file isn't an image we can read"));
+      img.src = URL.createObjectURL(f);
+    });
+  }
+  $("#photo").addEventListener("change", async () => {
+    const f = $("#photo").files[0]; if (!f) return;
+    const v = $("#verdict");
+    try {
+      const data = await shrink(f);
+      $("#drop").innerHTML = '<img alt="Your photo" src="' + data + '">';
+      v.innerHTML = '<p class="eyebrow">Result</p><h2 class="muted">Looking…</h2><div class="bar"><i style="width:60%"></i></div>';
+      const r = await B.api("/api/citizen/classify-waste", { body: { imageData: data } });
+      const [label, color] = BINS[r.category] || [r.category, "#7c8578"];
+      const seen = (r.detectedObjects || []).slice(0, 3).map((o) => o.label + " " + o.score + "%").join(", ");
+      v.innerHTML = html`<p class="eyebrow">${r.subcategory} · ${r.confidence}% sure</p>
+        <h2><span class="bin-tag" style="background:${color};width:22px;height:22px;border-radius:6px"></span>${label}</h2>
+        ${r.hazardWarning ? B.raw('<p class="chip red plain" style="white-space:normal;margin-bottom:12px">' + B.esc(r.hazardWarning) + "</p>") : ""}
+        <ol>${(r.disposalInstructions || []).map((s) => B.raw("<li>" + B.esc(s) + "</li>"))}</ol>
+        ${r.compostingTip ? B.raw('<p class="hint">' + B.esc(r.compostingTip) + "</p>") : ""}
+        <p class="hint" style="margin-top:16px">Model saw: ${seen}</p>
+        <button class="btn ghost small" style="margin-top:12px" onclick="document.getElementById('photo').click()">Check another</button>`;
+    } catch (e) {
+      v.innerHTML = html`<p class="eyebrow">Result</p><h2>Couldn't check that</h2><p class="muted">${e.message}</p>`;
+    } finally { $("#photo").value = ""; }
+  });
+
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-dispute]"), vs = e.target.closest("[data-vshow]"), vc = e.target.closest("[data-vcancel]");
+    if (d) reportSheet("dispute", Number(d.dataset.dispute));
+    if (vs) showVoucher(vs.dataset.vshow).catch((err) => B.toast(err.message, "err"));
+    if (vc) {
+      const s = B.sheet(html`<h3 style="font-size:22px">Cancel voucher ${vc.dataset.vcancel}?</h3><p class="muted">The credits go back to your wallet.</p>
+        <div class="row keep" style="margin-top:16px"><button class="btn ghost" data-close>Keep it</button><button class="btn danger" id="vcYes">Cancel voucher</button></div>`);
+      $("#vcYes", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api("/api/citizen/vouchers/" + encodeURIComponent(vc.dataset.vcancel) + "/cancel", { method: "POST" }); s.remove(); B.toast(r.refunded + " credits refunded", "ok"); loadWallet(); }
+        catch (err) { B.toast(err.message, "err"); }
+      }));
+    }
+  });
+  $("#missedBtn").onclick = () => reportSheet("missed");
+  $("#qaMissed").onclick = (e) => { e.preventDefault(); reportSheet("missed"); };
+  $("#exportBtn").onclick = (e) => B.busy(e.currentTarget, async () => {
+    try {
+      const data = await B.api("/api/citizen/export");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = "binly-my-data.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) { B.toast(err.message, "err"); }
+  });
+  $("#deleteBtn").onclick = () => {
+    const s = B.sheet(`<h3 style="font-size:24px">Delete your account?</h3><p class="muted">Your wallet credits and unused vouchers will be lost. This can't be undone.</p>
+      <div class="field"><label for="delConfirm">Type DELETE to confirm</label><input class="input" id="delConfirm" autocomplete="off" /></div>
+      <div class="row keep"><button class="btn ghost" data-close>Keep my account</button><button class="btn danger" id="delYes">Delete</button></div>`);
+    $("#delYes", s).addEventListener("click", (ev) => {
+      if ($("#delConfirm", s).value.trim() !== "DELETE") return B.toast("Type DELETE to confirm", "err");
+      B.busy(ev.currentTarget, async () => {
+        try { await B.api("/api/citizen/account", { method: "DELETE" }); B.setToken(""); B.setProfile(null); B.toast("Account deleted", "ok"); setTimeout(() => { location.hash = ""; location.reload(); }, 1200); }
+        catch (err) { B.toast(err.message, "err"); }
+      });
+    });
+  };
+  $("#printBtn").onclick = () => window.print();
+  $("#logout").onclick = () => B.logout();
+  $("#moreTab").onclick = () => {
+    const s = B.sheet(`<h3 style="font-size:22px;margin-bottom:10px">More</h3><nav style="display:grid;gap:4px">
+      <a class="nav-a" data-go="door">${B.icon("qr")}Door code</a><a class="nav-a" data-go="street">${B.icon("trophy")}My street</a>
+      <a class="nav-a" data-go="compost">${B.icon("leaf")}Composting</a><a class="nav-a" data-go="account">${B.icon("user")}Account</a></nav>`);
+    s.addEventListener("click", (e) => { if (e.target.closest("[data-go]")) s.remove(); });
+  };
+
+  function boot() {
+    const u = B.profile() || {};
+    B.$$("[data-name]").forEach((e) => (e.textContent = u.name || ""));
+    B.$$("[data-first]").forEach((e) => (e.textContent = (u.name || "").split(" ")[0]));
+    B.$$("[data-initials]").forEach((e) => (e.textContent = B.initials(u.name)));
+    B.$$("[data-greet]").forEach((e) => (e.textContent = B.greeting()));
+    if (!boot.done) { boot.done = true; B.router(show); } else show((location.hash || "#home").slice(1));
+  }
+
+  const u = B.user();
+  if (u && u.role === "citizen") showApp(); else { B.setToken(""); showAuth(); }
+})();
+</script>
+</body>
+</html>

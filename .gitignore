@@ -1,0 +1,27 @@
+# Node
+node_modules/
+
+# Python
+ml-service/venv/
+venv/
+__pycache__/
+*.pyc
+
+# Database
+*.db
+
+# Env
+.env
+
+# Mac
+.DS_Store
+
+# Logs
+*.log
+
+# Misc
+structure.txt
+backups/
+
+admin-password.txt
+database/ratelimit.json

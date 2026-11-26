@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2f4a57" />
+<title>binly · Ward office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/binly.css" />
+<link rel="icon" href="/assets/icon.svg" />
+<style>
+  :root { --accent: #2f4a57; --accent-deep: #1c2f38; --accent-soft: #e2eaee; }
+  .side { background: #f5f1e8; }
+  .chart { width: 100%; height: 220px; }
+  .chart text { font: 11px var(--mono); fill: var(--ink-3); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .filters .field { margin: 0; }
+  .filters .input { padding: 9px 11px; }
+  .sev-high { color: var(--brick); } .sev-medium { color: #8a5c0e; }
+  .route-row td:first-child { font-family: var(--mono); font-size: 13px; }
+  .kpi-bar { margin-top: 10px; }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .result-grid div { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 12px; }
+  .result-grid b { display: block; font: 400 22px var(--serif); }
+  .seq { counter-reset: s; list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
+  .seq li { counter-increment: s; display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+  .seq li::before { content: counter(s); font: 500 12px var(--mono); width: 24px; height: 24px; border-radius: 50%; background: var(--paper-2); display: grid; place-items: center; flex: none; }
+  @media (max-width: 640px) {
+    .t.stack thead { display: none; }
+    .t.stack, .t.stack tbody, .t.stack tr, .t.stack td { display: block; width: 100%; }
+    .t.stack tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+    .t.stack tr:last-child { border-bottom: 0; }
+    .t.stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 0; text-align: right; }
+    .t.stack td[data-l]::before { content: attr(data-l); font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); text-align: left; padding-top: 2px; }
+    .t.stack td.acts { justify-content: flex-end; gap: 8px; padding-top: 10px; }
+    .card.scroll-x:has(.t.stack) { overflow: visible; }
+  }
+  @media (max-width: 900px) { .filters > * { flex: 1 1 140px; } .result-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<section class="auth" id="auth" hidden>
+  <div class="auth-art">
+    <a class="brand" href="/"><span style="color:#9cc3cf" class="logo"></span><b>binly</b><small>Ward office</small></a>
+    <div>
+      <p class="eyebrow" style="color:#9cc3cf">Greater Chennai wards</p>
+      <h1>See where the<br/>waste goes.</h1>
+      <p>Segregation, contamination and routes for your ward, updated with every pickup.</p>
+    </div>
+    <svg class="art" viewBox="0 0 400 120" style="width:100%;max-width:420px" aria-hidden="true">
+      <g fill="#9cc3cf"><rect x="10" y="70" width="34" height="50" rx="4"/><rect x="58" y="40" width="34" height="80" rx="4"/><rect x="106" y="56" width="34" height="64" rx="4"/><rect x="154" y="20" width="34" height="100" rx="4"/></g>
+      <g fill="#5f8ea0"><rect x="202" y="50" width="34" height="70" rx="4"/><rect x="250" y="30" width="34" height="90" rx="4"/><rect x="298" y="62" width="34" height="58" rx="4"/><rect x="346" y="10" width="34" height="110" rx="4"/></g>
+    </svg>
+  </div>
+  <div class="auth-form">
+    <form class="auth-box" id="loginForm" novalidate>
+      <h2>Staff sign in</h2>
+      <p>Use the email and password issued by your ward office.</p>
+      <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="username" placeholder="name@ward.gov.in" /></div>
+      <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password" /></div>
+      <button class="btn accent full big" type="submit">Sign in</button>
+      <p class="hint" style="text-align:center;margin-top:14px">Forgot your password? Ask your ward administrator to reset it.</p>
+      <div class="auth-foot"><a href="/household">Household portal</a><a href="/collector">Collector app</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="/"><span style="color:var(--accent)" class="logo"></span><b>binly</b><small>Ward office</small></a>
+    <nav>
+      <a class="nav-a" data-go="overview" data-icon="home">Overview</a>
+      <a class="nav-a" data-go="trends" data-icon="chart">Trends</a>
+      <a class="nav-a" data-go="hotspots" data-icon="map">Hotspots</a>
+      <a class="nav-a" data-go="routes" data-icon="route">Routes</a>
+      <a class="nav-a" data-go="collectors" data-icon="truck">Collectors</a>
+      <a class="nav-a" data-go="households" data-icon="users">Households</a>
+      <a class="nav-a" data-go="issues" data-icon="alert">Issues <span class="chip red plain" id="issueBadge" style="margin-left:auto;padding:1px 7px" hidden></span></a>
+      <a class="nav-a" data-go="partners" data-icon="coin">Partners</a>
+      <a class="nav-a" data-go="reports" data-icon="file">Reports</a>
+      <a class="nav-a" data-go="account" data-icon="user">Account</a>
+    </nav>
+    <div class="side-foot"><div class="who"><div class="avatar" data-initials></div><div style="min-width:0"><b data-name></b><span data-email></span></div></div></div>
+  </aside>
+  <header class="topbar">
+    <a class="brand" href="/"><span style="color:var(--accent)" class="logo"></span><b>binly</b><small>Ward</small></a>
+    <button class="avatar" data-go="account" data-initials style="border:0;cursor:pointer"></button>
+  </header>
+
+  <main class="main">
+    <!-- OVERVIEW -->
+    <section class="view" id="v-overview">
+      <div class="view-head"><div><p class="eyebrow" id="oDate"></p><h1>Overview</h1><p>Last 30 days across all wards.</p></div><button class="btn ghost small" id="oRefresh" data-icon="refresh">Refresh</button></div>
+      <div class="grid g4 keep2" style="margin-bottom:18px">
+        <div class="stat solid"><span class="eyebrow">Segregation</span><div class="k" id="kSeg">—</div><div class="m">bags well sorted</div></div>
+        <div class="stat"><span class="eyebrow">Contamination</span><div class="k" id="kCon">—</div><div class="bar kpi-bar"><i id="kConBar" style="width:0;background:var(--brick)"></i></div></div>
+        <div class="stat"><span class="eyebrow">Kept from landfill</span><div class="k" id="kDiv">—</div><div class="m"><span id="kRec">—</span> kg recyclables</div></div>
+        <div class="stat"><span class="eyebrow">Active</span><div class="k" id="kHH">—</div><div class="m">households · <span id="kCol">—</span> collectors</div></div>
+      </div>
+      <div class="grid g3">
+        <div class="card span2"><div class="card-head"><h3>Daily collection</h3><a class="linkbtn" data-go="trends" style="font-size:13px">Details</a></div><div id="oChart"></div></div>
+        <div class="card"><div class="card-head"><h3>Hotspots</h3><a class="linkbtn" data-go="hotspots" style="font-size:13px">All</a></div><ul class="list" id="oHot"></ul></div>
+      </div>
+      <div class="card" style="margin-top:18px"><div class="card-head"><h3>Credit liability</h3><span class="eyebrow">what the programme owes</span></div><div class="grid g4 keep2" id="oLiab"></div></div>
+    </section>
+
+    <!-- TRENDS -->
+    <section class="view" id="v-trends">
+      <div class="view-head"><div><h1>Trends</h1><p>Daily pickups, weight by stream and segregation rate.</p></div></div>
+      <div class="card" style="margin-bottom:18px">
+        <form class="filters" id="tForm">
+          <div class="field"><label for="tWard">Ward</label><input class="input" id="tWard" placeholder="All wards" list="wardList" /></div>
+          <div class="field"><label for="tFrom">From</label><input class="input" id="tFrom" type="date" /></div>
+          <div class="field"><label for="tTo">To</label><input class="input" id="tTo" type="date" /></div>
+          <button class="btn accent" type="submit">Apply</button>
+        </form>
+        <datalist id="wardList"></datalist>
+      </div>
+      <div class="grid g3 keep2" style="margin-bottom:18px" id="tSummary"></div>
+      <div class="card" style="margin-bottom:18px"><div class="card-head"><h3>Weight by stream</h3></div><div id="tChart"></div>
+        <div class="legend"><span><i style="background:#3f5f35"></i>Wet</span><span><i style="background:#5f8ea0"></i>Dry</span><span><i style="background:#dba13a"></i>Recyclables</span><span><i style="background:#b9552f"></i>E-waste</span></div></div>
+      <div class="card scroll-x"><table class="t" id="tTable"></table></div>
+    </section>
+
+    <!-- HOTSPOTS -->
+    <section class="view" id="v-hotspots">
+      <div class="view-head"><div><h1>Contamination hotspots</h1><p>Areas where more than 15% of pickups were mixed, last 30 days.</p></div></div>
+      <div class="card" style="margin-bottom:18px"><ul class="list" id="hList"></ul></div>
+      <div class="card"><div class="card-head"><h3>Pickups logged away from the house</h3><span class="eyebrow">GPS &gt; 150 m</span></div><ul class="list" id="flagList"></ul></div>
+    </section>
+
+    <!-- ISSUES -->
+    <section class="view" id="v-issues">
+      <div class="view-head"><div><h1>Issues</h1><p>Missed pickups and disputed ratings reported by households.</p></div></div>
+      <div class="seg-tabs" id="issueTabs" style="display:flex;gap:8px;margin-bottom:16px"><button class="btn small" data-st="open">Open</button><button class="btn ghost small" data-st="resolved">Resolved</button><button class="btn ghost small" data-st="rejected">Rejected</button></div>
+      <div class="card"><ul class="list" id="issueList"></ul></div>
+    </section>
+
+    <!-- PARTNERS -->
+    <section class="view" id="v-partners">
+      <div class="view-head"><div><h1>Partner shops</h1><p>Shops that accept household vouchers. Settle what you owe them here.</p></div><button class="btn accent small" id="addPartner" data-icon="plus">Add shop</button></div>
+      <div class="card scroll-x"><table class="t stack" id="pTable"></table></div>
+    </section>
+
+    <!-- ROUTES -->
+    <section class="view" id="v-routes">
+      <div class="view-head"><div><h1>Routes</h1><p>Optimise stop order and assign collectors.</p></div><button class="btn accent small" id="newRoute" data-icon="plus">New route</button></div>
+      <div class="card scroll-x"><table class="t stack" id="rTable"></table></div>
+    </section>
+
+    <!-- COLLECTORS -->
+    <section class="view" id="v-collectors">
+      <div class="view-head"><div><h1>Collectors</h1><p>Collectors register from the collector app. Assign them a route here.</p></div></div>
+      <div class="card"><ul class="list" id="cList"></ul></div>
+    </section>
+
+    <!-- HOUSEHOLDS -->
+    <section class="view" id="v-households">
+      <div class="view-head"><div><h1>Households</h1><p id="hhSub">Every home in the network.</p></div><button class="btn accent small" id="addHH" data-icon="plus">Add household</button></div>
+      <div class="card" style="margin-bottom:18px"><div class="filters"><div class="field" style="flex:1"><label for="hhArea">Area</label><select class="input" id="hhArea"><option value="">All areas</option></select></div><div class="field" style="flex:2"><label for="hhSearch">Search</label><input class="input" id="hhSearch" placeholder="Name, address or code" /></div></div></div>
+      <div class="card scroll-x"><table class="t stack" id="hhTable"></table></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view" id="v-reports">
+      <div class="view-head"><div><h1>Monthly report</h1><p>Per-ward totals for a month. Download as CSV for the council.</p></div></div>
+      <div class="card" style="margin-bottom:18px"><form class="filters" id="repForm">
+        <div class="field"><label for="repMonth">Month</label><select class="input" id="repMonth"></select></div>
+        <div class="field"><label for="repYear">Year</label><select class="input" id="repYear"></select></div>
+        <button class="btn accent" type="submit">Generate</button>
+        <button class="btn ghost" type="button" id="repCsv" disabled>Download CSV</button>
+      </form></div>
+      <div class="card scroll-x"><table class="t" id="repTable"></table></div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="view" id="v-account">
+      <div class="view-head"><div><h1>Account</h1></div></div>
+      <div class="grid g2">
+        <form class="card" id="pwForm" novalidate>
+          <div class="card-head"><h3>Change password</h3></div>
+          <div class="field"><label for="pwCur">Current password</label><input class="input" id="pwCur" type="password" autocomplete="current-password" /></div>
+          <div class="field"><label for="pwNew">New password</label><input class="input" id="pwNew" type="password" autocomplete="new-password" minlength="10" /><p class="hint">At least 10 characters.</p></div>
+          <div class="field"><label for="pwNew2">Repeat new password</label><input class="input" id="pwNew2" type="password" autocomplete="new-password" /></div>
+          <button class="btn accent" type="submit">Update password</button>
+        </form>
+        <div class="card"><div class="card-head"><h3>Signed in as</h3></div><ul class="list" id="acct"></ul>
+          <button class="btn danger" style="margin-top:16px" id="logout" data-icon="out">Sign out</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab" data-go="overview" data-icon="home">Overview</button>
+    <button class="tab" data-go="routes" data-icon="route">Routes</button>
+    <button class="tab" data-go="households" data-icon="users">Homes</button>
+    <button class="tab" data-go="reports" data-icon="file">Reports</button>
+    <button class="tab" id="moreTab" data-icon="more">More</button>
+  </nav>
+</div>
+
+<script src="/assets/binly.js"></script>
+<script>
+(function () {
+  const B = Binly, $ = B.$, html = B.html;
+  B.init({ role: "admin", tokenKey: "binly_ward" });
+  B.$$(".logo").forEach((e) => (e.innerHTML = B.logo));
+  B.fillIcons();
+  const state = {};
+  const iso = (d) => d.toISOString().slice(0, 10);
+
+  // ---------- auth ----------
+  function showAuth() { $("#app").hidden = true; $("#auth").hidden = false; }
+  function showApp() { $("#auth").hidden = true; $("#app").hidden = false; boot(); }
+  $("#loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = $("#em").value.trim(), password = $("#pw").value;
+    if (!email || !password) return B.toast("Enter email and password", "err");
+    B.busy($("#loginForm button[type=submit]"), async () => {
+      try {
+        const r = await B.api("/api/auth/login", { body: { email, password, role: "admin" }, noAuthRedirect: true });
+        B.setToken(r.token); B.setProfile(r.user); $("#pw").value = ""; showApp();
+      } catch (err) { B.toast(err.message, "err"); $("#pw").select(); }
+    });
+  });
+
+  // ---------- charts (plain SVG) ----------
+  function barChart(rows, keys, colors, h = 220) {
+    if (!rows.length) return '<div class="empty">No pickups in this period.</div>';
+    const W = 640, pad = 28, bw = Math.max(6, Math.min(36, (W - pad) / rows.length - 6));
+    const totals = rows.map((r) => keys.reduce((s, k) => s + (r[k] || 0), 0));
+    const max = Math.max(...totals, 1);
+    let x = pad, out = "";
+    rows.forEach((r, i) => {
+      let y = h - 22;
+      keys.forEach((k, j) => {
+        const v = r[k] || 0, bh = (v / max) * (h - 40);
+        if (bh > 0) out += `<rect x="${x}" y="${y - bh}" width="${bw}" height="${bh}" fill="${colors[j]}" rx="2"><title>${B.esc(r.date)} ${k}: ${v}</title></rect>`;
+        y -= bh;
+      });
+      if (rows.length <= 14 || i % Math.ceil(rows.length / 10) === 0) out += `<text x="${x + bw / 2}" y="${h - 6}" text-anchor="middle">${B.esc(String(r.date).slice(5))}</text>`;
+      x += bw + 6;
+    });
+    out += `<text x="0" y="14">${B.n(max, 1)} kg</text><line x1="${pad}" x2="${W}" y1="${h - 22}" y2="${h - 22}" stroke="var(--rule)"/>`;
+    return `<svg class="chart" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none">${out}</svg>`;
+  }
+  const STREAMS = [["wet_waste", "#3f5f35"], ["dry_waste", "#5f8ea0"], ["recyclables", "#dba13a"], ["ewaste", "#b9552f"]];
+
+  // ---------- views ----------
+  async function loadOverview() {
+    $("#oDate").textContent = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    const [k, a, h] = await Promise.all([B.api("/api/admin/dashboard"), B.api("/api/admin/analytics"), B.api("/api/admin/contamination-hotspots")]);
+    $("#kSeg").textContent = k.segregationRate + "%"; $("#kCon").textContent = k.contaminationRate + "%"; $("#kConBar").style.width = Math.min(100, k.contaminationRate) + "%";
+    $("#kDiv").textContent = k.landfillDiversion + "%"; $("#kRec").textContent = B.n(k.recyclablesCollected);
+    $("#kHH").textContent = B.n(k.activeHouseholds); $("#kCol").textContent = k.activeCollectors;
+    $("#oChart").innerHTML = barChart([...a.trends].reverse(), STREAMS.map((s) => s[0]), STREAMS.map((s) => s[1]));
+    renderHot($("#oHot"), h.slice(0, 5));
+    B.api("/api/admin/liability").then((l) => {
+      $("#oLiab").innerHTML = html`<div><span class="eyebrow">In wallets</span><div style="font:400 24px var(--serif)">${B.rupees(l.walletRupees)}</div><div class="li-sub">${B.n(l.walletCredits)} credits</div></div>
+        <div><span class="eyebrow">Open vouchers</span><div style="font:400 24px var(--serif)">${B.rupees(l.openVoucherRupees)}</div><div class="li-sub">${l.openVouchers} not yet used</div></div>
+        <div><span class="eyebrow">Owed to shops</span><div style="font:400 24px var(--serif)">${B.rupees(l.owedToPartners)}</div><div class="li-sub">accepted, unpaid</div></div>
+        <div><span class="eyebrow">Total exposure</span><div style="font:400 24px var(--serif);color:var(--brick)">${B.rupees(l.totalExposure)}</div><div class="li-sub">${B.rupees(l.paidToPartners)} paid so far</div></div>`;
+    }).catch(() => {});
+    B.api("/api/admin/issues?status=open").then((l) => { const b = $("#issueBadge"); b.hidden = !l.length; b.textContent = l.length; }).catch(() => {});
+  }
+  function renderHot(el, list) {
+    el.innerHTML = list.length ? list.map((h) => html`<li class="li"><div class="li-main"><div class="li-title">${h.area}</div><div class="li-sub">${h.ward} · ${h.contaminatedPickups} of ${h.totalPickups} pickups mixed</div></div>
+      <div class="li-meta sev-${h.severity}">${h.contaminationRate}%</div></li>`).join("") : '<div class="empty">No area is above 15% contamination. Good.</div>';
+  }
+
+  async function loadTrends() {
+    if (!$("#tFrom").value) { $("#tTo").value = iso(new Date()); $("#tFrom").value = iso(new Date(Date.now() - 29 * 864e5)); }
+    const p = new URLSearchParams({ startDate: $("#tFrom").value, endDate: $("#tTo").value });
+    if ($("#tWard").value.trim()) p.set("ward", $("#tWard").value.trim());
+    const a = await B.api("/api/admin/analytics?" + p);
+    const s = a.summary || {};
+    $("#tSummary").innerHTML = html`<div class="stat"><span class="eyebrow">Pickups</span><div class="k">${B.n(s.totalPickups)}</div></div>
+      <div class="stat"><span class="eyebrow">Collected</span><div class="k">${B.n(s.totalWaste, 1)} kg</div></div>
+      <div class="stat"><span class="eyebrow">Avg segregation</span><div class="k">${B.n(s.averageSegregation, 0)}%</div></div>`;
+    $("#tChart").innerHTML = barChart([...a.trends].reverse(), STREAMS.map((x) => x[0]), STREAMS.map((x) => x[1]));
+    $("#tTable").innerHTML = a.trends.length ? html`<thead><tr><th>Date</th><th>Pickups</th><th>Wet</th><th>Dry</th><th>Recyclables</th><th>E-waste</th><th>Segregation</th></tr></thead><tbody>
+      ${a.trends.map((r) => B.raw(html`<tr><td class="mono">${r.date}</td><td>${r.total_pickups}</td><td>${B.n(r.wet_waste, 1)}</td><td>${B.n(r.dry_waste, 1)}</td><td>${B.n(r.recyclables, 1)}</td><td>${B.n(r.ewaste, 1)}</td><td>${B.n(r.segregation_rate)}%</td></tr>`))}</tbody>`
+      : '<tbody><tr><td><div class="empty">No pickups in this period.</div></td></tr></tbody>';
+  }
+
+  async function loadHotspots() {
+    const [h, flags] = await Promise.all([B.api("/api/admin/contamination-hotspots"), B.api("/api/admin/flags")]);
+    renderHot($("#hList"), h);
+    $("#flagList").innerHTML = flags.length ? flags.map((p) => html`<li class="li"><div class="li-main"><div class="li-title">${p.address}</div>
+      <div class="li-sub">${p.collector} · ${B.date(p.pickup_date)} · pickup #${p.id} · ${p.credits_earned} credits</div></div><div class="li-meta sev-high">${p.gps_distance_m} m</div></li>`).join("")
+      : '<div class="empty">Every GPS-checked pickup was logged at the house.</div>';
+  }
+
+  state.issueStatus = "open";
+  async function loadIssues() {
+    const list = await B.api("/api/admin/issues?status=" + state.issueStatus);
+    if (state.issueStatus === "open") { const b = $("#issueBadge"); b.hidden = !list.length; b.textContent = list.length; }
+    B.$$("#issueTabs button").forEach((x) => x.className = "btn small " + (x.dataset.st === state.issueStatus ? "" : "ghost"));
+    $("#issueList").innerHTML = list.length ? list.map((i) => html`<li class="li" style="align-items:flex-start"><div class="li-main">
+      <div class="li-title">${i.kind === "missed" ? "Missed pickup" : "Disputed pickup #" + i.pickup_id} · ${i.address}</div>
+      <div class="li-sub">${i.name || "—"} · ${i.household_id} · ${B.date(i.created_at)}</div>
+      ${i.message ? B.raw('<p style="margin:6px 0 0;font-size:14px">“' + B.esc(i.message) + '”</p>') : ""}
+      ${i.pickup_id ? B.raw('<div class="li-sub" style="margin-top:4px">Rated ' + B.esc(i.quality_rating) + ' by ' + B.esc(i.collector) + ' · ' + B.esc(i.credits_earned) + ' credits · wet ' + B.esc(i.wet_waste_kg) + ' / dry ' + B.esc(i.dry_waste_kg) + ' / rec ' + B.esc(i.recyclables_kg) + ' kg' + (i.gps_distance_m != null ? ' · GPS ' + B.esc(i.gps_distance_m) + ' m' : '') + '</div>') : ""}
+      ${i.resolution ? B.raw('<div class="li-sub" style="margin-top:4px">Outcome: ' + B.esc(i.resolution) + '</div>') : ""}</div>
+      ${i.status === "open" ? B.raw(html`<div style="display:flex;gap:6px"><button class="btn ghost small" data-reject="${i.id}">Reject</button><button class="btn accent small" data-resolve="${i.id}">Resolve</button></div>`) : B.raw('<span class="chip ' + (i.status === "resolved" ? "green" : "red") + '">' + i.status + "</span>")}</li>`).join("")
+      : '<div class="empty">Nothing here.</div>';
+  }
+
+  async function loadPartners() {
+    const ps = await B.api("/api/admin/partners");
+    $("#pTable").innerHTML = ps.length ? html`<thead><tr><th>Code</th><th>Shop</th><th>Area</th><th>Accepted</th><th>Owed</th><th>Status</th><th></th></tr></thead><tbody>
+      ${ps.map((p) => B.raw(html`<tr><td class="mono" data-l="Code">${p.code}</td><td data-l="Shop">${p.name}<div class="li-sub">${p.category || ""}</div></td><td data-l="Area">${p.area || "—"}</td>
+        <td data-l="Accepted">${p.claimed} · ${B.rupees(p.total)}</td><td data-l="Owed"><b>${B.rupees(p.owed)}</b></td>
+        <td data-l="Status">${p.is_active ? B.raw('<span class="chip green">active</span>') : B.raw('<span class="chip plain">paused</span>')}</td>
+        <td class="acts" style="white-space:nowrap;text-align:right"><button class="btn ghost small" data-pin="${p.id}">New PIN</button>
+          <button class="btn ghost small" data-toggle="${p.id}">${p.is_active ? "Pause" : "Resume"}</button>
+          <button class="btn accent small" data-settle="${p.id}" data-owed="${p.owed}" data-name="${p.name}" ${p.owed > 0 ? "" : "disabled"}>Settle</button></td></tr>`))}</tbody>`
+      : '<tbody><tr><td><div class="empty">No partner shops yet. Add the first one.</div></td></tr></tbody>';
+  }
+  function showCredentials(title, code, pin) {
+    B.sheet(html`<p class="eyebrow">${title}</p><h3 style="font-size:24px;margin:4px 0 12px">Give these to the shop</h3>
+      <div class="result-grid" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">Shop code</span><b class="mono" style="font-size:18px">${code}</b></div><div><span class="eyebrow">PIN</span><b class="mono" style="font-size:18px">${pin}</b></div></div>
+      <p class="hint">The PIN is shown only once. They sign in at <b>${location.host}/partner</b>.</p><button class="btn full" style="margin-top:12px" data-close>Done</button>`);
+  }
+
+  async function loadRoutes() {
+    const [routes, cols] = await Promise.all([B.api("/api/admin/routes"), B.api("/api/admin/collectors")]);
+    state.collectors = cols;
+    $("#rTable").innerHTML = routes.length ? html`<thead><tr><th>Route</th><th>Name</th><th>Area</th><th>Homes</th><th>Distance</th><th>Time</th><th>Collector</th><th></th></tr></thead><tbody>
+      ${routes.map((r) => B.raw(html`<tr class="route-row"><td data-l="Route">${r.routeId}</td><td data-l="Name">${r.name}</td><td data-l="Area">${r.area}</td><td data-l="Homes">${r.households}</td>
+        <td data-l="Distance">${r.distance ? B.n(r.distance, 2) + " km" : "—"}</td><td data-l="Time">${r.estimatedTime ? r.estimatedTime + " min" : "—"}</td>
+        <td data-l="Collector">${r.collectorName ? r.collectorName : B.raw('<span class="chip yellow">unassigned</span>')}</td>
+        <td class="acts" style="white-space:nowrap;text-align:right"><button class="btn ghost small" data-assign="${r.routeId}" data-cur="${r.collectorId || ""}">Assign</button>
+          <button class="btn accent small" data-opt="${r.routeId}">Optimise</button></td></tr>`))}</tbody>`
+      : '<tbody><tr><td><div class="empty">No routes yet. Create one for an area with households.</div></td></tr></tbody>';
+  }
+
+  async function loadCollectors() {
+    const cols = await B.api("/api/admin/collectors");
+    state.collectors = cols;
+    $("#cList").innerHTML = cols.length ? cols.map((c) => html`<li class="li"><div class="avatar" style="background:var(--turmeric)">${B.initials(c.name)}</div>
+      <div class="li-main"><div class="li-title">${c.name}</div><div class="li-sub mono">${c.phone} · joined ${B.date(c.created_at)}</div></div>
+      <div style="text-align:right">${c.route_id ? B.raw(html`<span class="chip green">${c.route_id} · ${c.area}</span>`) : B.raw('<span class="chip yellow">no route</span>')}</div></li>`).join("")
+      : '<div class="empty">No collectors yet. They register from the collector app.</div>';
+  }
+
+  async function loadHouseholds() {
+    const area = $("#hhArea").value;
+    const [list, areas] = await Promise.all([B.api("/api/admin/households" + (area ? "?area=" + encodeURIComponent(area) : "")), B.api("/api/admin/areas")]);
+    state.households = list; state.areas = areas;
+    const cur = $("#hhArea").value;
+    $("#hhArea").innerHTML = '<option value="">All areas</option>' + [...new Set(areas.map((a) => a.area))].map((a) => html`<option ${a === cur ? "selected" : ""}>${a}</option>`).join("");
+    renderHH();
+  }
+  function renderHH() {
+    const q = $("#hhSearch").value.trim().toLowerCase();
+    const list = (state.households || []).filter((h) => !q || [h.name, h.address, h.household_id, h.phone].some((v) => (v || "").toLowerCase().includes(q)));
+    $("#hhSub").textContent = list.length + " household" + (list.length === 1 ? "" : "s");
+    $("#hhTable").innerHTML = list.length ? html`<thead><tr><th>Code</th><th>Contact</th><th>Address</th><th>Area</th><th>Ward</th><th>Location</th></tr></thead><tbody>
+      ${list.map((h) => B.raw(html`<tr><td class="mono" data-l="Code">${h.household_id}</td><td data-l="Contact">${h.name || "—"} <span class="li-sub mono">${h.phone || ""}</span></td><td data-l="Address">${h.address}</td><td data-l="Area">${h.area}</td><td data-l="Ward">${h.ward || "—"}</td>
+        <td data-l="Location">${h.latitude != null ? B.raw('<span class="chip green plain">mapped</span>') : B.raw('<span class="chip yellow plain">no GPS</span>')}</td></tr>`))}</tbody>`
+      : '<tbody><tr><td><div class="empty">No households match.</div></td></tr></tbody>';
+  }
+
+  function initReports() {
+    if ($("#repMonth").options.length) return;
+    const now = new Date();
+    $("#repMonth").innerHTML = [...Array(12)].map((_, i) => `<option value="${i + 1}" ${i === now.getMonth() ? "selected" : ""}>${new Date(2000, i, 1).toLocaleString("en-IN", { month: "long" })}</option>`).join("");
+    $("#repYear").innerHTML = [0, 1, 2].map((d) => `<option>${now.getFullYear() - d}</option>`).join("");
+    $("#repTable").innerHTML = '<tbody><tr><td><div class="empty">Pick a month and press Generate.</div></td></tr></tbody>';
+  }
+  async function generateReport() {
+    const r = await B.api(`/api/admin/reports/monthly?month=${$("#repMonth").value}&year=${$("#repYear").value}`);
+    state.report = r;
+    $("#repCsv").disabled = !r.data.length;
+    $("#repTable").innerHTML = r.data.length ? html`<thead><tr><th>Ward</th><th>Homes</th><th>Pickups</th><th>Wet kg</th><th>Dry kg</th><th>Recyclable kg</th><th>Credits</th><th>Collector pay</th><th>Segregation</th></tr></thead><tbody>
+      ${r.data.map((d) => B.raw(html`<tr><td>${d.ward || "—"}</td><td>${d.total_households}</td><td>${d.total_pickups}</td><td>${B.n(d.total_wet, 1)}</td><td>${B.n(d.total_dry, 1)}</td><td>${B.n(d.total_recyclables, 1)}</td><td>${B.n(d.total_credits)}</td><td>${B.rupees(d.total_payments)}</td><td>${d.segregation_rate == null ? "—" : B.n(d.segregation_rate) + "%"}</td></tr>`))}</tbody>`
+      : '<tbody><tr><td><div class="empty">No data for that month.</div></td></tr></tbody>';
+  }
+
+  function loadAccount() {
+    const u = B.profile() || {};
+    $("#acct").innerHTML = html`<li class="li"><span class="muted">Name</span><b>${u.name}</b></li><li class="li"><span class="muted">Email</span><b>${u.email}</b></li><li class="li"><span class="muted">Role</span><b>Ward office</b></li>`;
+  }
+
+  const loaders = { issues: loadIssues, partners: loadPartners, overview: loadOverview, trends: loadTrends, hotspots: loadHotspots, routes: loadRoutes, collectors: loadCollectors, households: loadHouseholds, reports: initReports, account: loadAccount };
+  async function show(n) { try { await loaders[n](); } catch (e) { if (e.status !== 401) B.toast(e.message, "err"); } }
+
+  // ---------- actions ----------
+  $("#oRefresh").addEventListener("click", (e) => B.busy(e.currentTarget, loadOverview));
+  $("#tForm").addEventListener("submit", (e) => { e.preventDefault(); B.busy($("#tForm button"), () => loadTrends().catch((err) => B.toast(err.message, "err"))); });
+  $("#hhArea").addEventListener("change", () => show("households"));
+  $("#hhSearch").addEventListener("input", renderHH);
+  $("#repForm").addEventListener("submit", (e) => { e.preventDefault(); B.busy($("#repForm button[type=submit]"), () => generateReport().catch((err) => B.toast(err.message, "err"))); });
+  $("#repCsv").addEventListener("click", () => {
+    const r = state.report; if (!r || !r.csv) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([r.csv], { type: "text/csv" }));
+    a.download = `binly-report-${r.year}-${String(r.month).padStart(2, "0")}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  const collectorOptions = (cur) => '<option value="">— Unassigned —</option>' + (state.collectors || []).map((c) =>
+    html`<option value="${c.id}" ${String(c.id) === String(cur) ? "selected" : ""}>${c.name}${c.route_id ? " (on " + c.route_id + ")" : ""}</option>`).join("");
+
+  document.addEventListener("click", async (e) => {
+    const opt = e.target.closest("[data-opt]"), asg = e.target.closest("[data-assign]");
+    if (opt) B.busy(opt, async () => {
+      try {
+        const r = await B.api(`/api/admin/routes/${encodeURIComponent(opt.dataset.opt)}/optimize`, { body: {} });
+        B.sheet(html`<p class="eyebrow">Route ${r.routeId} optimised</p><h3 style="font-size:26px;margin:4px 0">${r.percentSaved}% shorter</h3>
+          <p class="muted" style="margin:0">${r.stops} stops in ${r.clusters} cluster${r.clusters > 1 ? "s" : ""}${r.skippedWithoutCoordinates ? " · " + r.skippedWithoutCoordinates + " skipped (no GPS)" : ""}. The collector app now uses this order.</p>
+          <div class="result-grid"><div><span class="eyebrow">Distance</span><b>${r.optimizedDistance} km</b><span class="li-sub">was ${r.currentDistance}</span></div>
+            <div><span class="eyebrow">Time</span><b>${r.optimizedTime} min</b><span class="li-sub">was ${r.currentTime}</span></div>
+            <div><span class="eyebrow">Fuel saved</span><b>₹${r.fuelCostSaved}</b><span class="li-sub">per round</span></div></div>
+          <p class="eyebrow" style="margin-bottom:6px">Stop order</p>
+          <ol class="seq">${r.optimizedSequence.map((s) => B.raw("<li><span>" + B.esc(s.address) + ' <span class="li-sub mono">' + B.esc(s.householdId) + "</span></span></li>"))}</ol>
+          <button class="btn full" style="margin-top:16px" data-close>Done</button>`);
+        loadRoutes();
+      } catch (err) { B.toast(err.message, "err"); }
+    });
+    if (asg) {
+      if (!state.collectors) state.collectors = await B.api("/api/admin/collectors");
+      const s = B.sheet(html`<p class="eyebrow">Route ${asg.dataset.assign}</p><h3 style="font-size:24px;margin:4px 0 16px">Assign a collector</h3>
+        <div class="field"><label for="asgSel">Collector</label><select class="input" id="asgSel">${B.raw(collectorOptions(asg.dataset.cur))}</select>
+        <p class="hint">A collector can hold one route. Assigning moves them off any other route.</p></div>
+        <div class="row keep"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="asgSave">Save</button></div>`);
+      $("#asgSave", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api(`/api/admin/routes/${encodeURIComponent(asg.dataset.assign)}/assign`, { body: { collectorId: $("#asgSel", s).value || null } }); s.remove(); B.toast(r.message, "ok"); state.collectors = null; loadRoutes(); }
+        catch (err) { B.toast(err.message, "err"); }
+      }));
+    }
+  });
+
+  $("#issueTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (b) { state.issueStatus = b.dataset.st; loadIssues(); } });
+  document.addEventListener("click", (e) => {
+    const res = e.target.closest("[data-resolve]"), rej = e.target.closest("[data-reject]");
+    const pin = e.target.closest("[data-pin]"), tog = e.target.closest("[data-toggle]"), set = e.target.closest("[data-settle]");
+    if (res || rej) {
+      const id = (res || rej).dataset.resolve || (res || rej).dataset.reject;
+      const s = B.sheet(html`<h3 style="font-size:24px;margin-bottom:14px">${res ? "Resolve issue" : "Reject issue"}</h3>
+        ${res ? B.raw('<div class="field"><label for="isCr">Credit the household (optional)</label><input class="input" id="isCr" type="number" min="0" max="500" value="0" /><p class="hint">For a wrong rating or a missed pickup. Max 500.</p></div>') : ""}
+        <div class="field"><label for="isNote">Note to the household</label><textarea class="input" id="isNote" rows="2" maxlength="300" placeholder="${res ? "Collector re-briefed; credits added" : "Photo shows mixed bags"}"></textarea></div>
+        <div class="row keep"><button class="btn ghost" data-close>Cancel</button><button class="btn ${res ? "accent" : "danger"}" id="isGo">${res ? "Resolve" : "Reject"}</button></div>`);
+      $("#isGo", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api("/api/admin/issues/" + id + "/resolve", { body: { action: res ? "resolve" : "reject", note: $("#isNote", s).value, credits: res ? $("#isCr", s).value : 0 } }); s.remove(); B.toast(r.message, "ok"); loadIssues(); }
+        catch (err) { B.toast(err.message, "err"); }
+      }));
+    }
+    if (pin) B.busy(pin, async () => { try { const r = await B.api("/api/admin/partners/" + pin.dataset.pin + "/reset-pin", { method: "POST" }); const row = pin.closest("tr"); showCredentials("New PIN issued", row.querySelector("td").textContent, r.pin); } catch (err) { B.toast(err.message, "err"); } });
+    if (tog) B.busy(tog, async () => { try { await B.api("/api/admin/partners/" + tog.dataset.toggle + "/toggle", { method: "POST" }); loadPartners(); } catch (err) { B.toast(err.message, "err"); } });
+    if (set) {
+      const s = B.sheet(html`<h3 style="font-size:24px">Settle ${B.rupees(set.dataset.owed)} with ${set.dataset.name}?</h3><p class="muted">Mark every accepted, unpaid voucher as paid. Do this after you've transferred the money.</p>
+        <div class="row keep" style="margin-top:16px"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="stGo">Mark as paid</button></div>`);
+      $("#stGo", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api("/api/admin/partners/" + set.dataset.settle + "/settle", { method: "POST" }); s.remove(); B.toast(r.message + " · " + B.rupees(r.rupees), "ok"); loadPartners(); }
+        catch (err) { B.toast(err.message, "err"); }
+      }));
+    }
+  });
+  $("#addPartner").addEventListener("click", () => {
+    const s = B.sheet(`<h3 style="font-size:24px;margin-bottom:16px">Add partner shop</h3>
+      <div class="field"><label for="apName">Shop name</label><input class="input" id="apName" maxlength="120" placeholder="Raja Stores" /></div>
+      <div class="row"><div class="field"><label for="apCat">Type</label><select class="input" id="apCat"><option>Grocery</option><option>Milk booth</option><option>Pharmacy</option><option>Vegetables</option><option>Stationery</option><option>Other</option></select></div>
+      <div class="field"><label for="apArea">Area</label><input class="input" id="apArea" maxlength="60" placeholder="T. Nagar" /></div></div>
+      <div class="row keep"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="apSave">Add shop</button></div>`);
+    $("#apSave", s).addEventListener("click", (ev) => {
+      const body = { name: $("#apName", s).value.trim(), category: $("#apCat", s).value, area: $("#apArea", s).value.trim() };
+      if (!body.name) return B.toast("Enter the shop name", "err");
+      B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api("/api/admin/partners", { body }); s.remove(); showCredentials(body.name + " added", r.code, r.pin); loadPartners(); }
+        catch (err) { B.toast(err.message, "err"); }
+      });
+    });
+  });
+
+  $("#newRoute").addEventListener("click", async () => {
+    const [areas, cols] = await Promise.all([B.api("/api/admin/areas"), B.api("/api/admin/collectors")]);
+    state.collectors = cols;
+    const uniq = [...new Map(areas.map((a) => [a.area, a])).values()];
+    const s = B.sheet(html`<h3 style="font-size:24px;margin-bottom:16px">New route</h3>
+      <div class="field"><label for="nrArea">Area</label><select class="input" id="nrArea">${uniq.map((a) => B.raw(html`<option value="${a.area}">${a.area} · ${a.households} homes</option>`))}</select></div>
+      <div class="field"><label for="nrName">Route name</label><input class="input" id="nrName" placeholder="e.g. Adyar East morning" maxlength="80" /></div>
+      <div class="field"><label for="nrCol">Collector</label><select class="input" id="nrCol">${B.raw(collectorOptions(""))}</select></div>
+      <div class="row keep"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="nrSave">Create</button></div>`);
+    $("#nrArea", s).addEventListener("change", () => { if (!$("#nrName", s).dataset.touched) $("#nrName", s).value = $("#nrArea", s).value + " route"; });
+    $("#nrName", s).addEventListener("input", () => ($("#nrName", s).dataset.touched = 1));
+    $("#nrArea", s).dispatchEvent(new Event("change"));
+    $("#nrSave", s).addEventListener("click", (ev) => B.busy(ev.currentTarget, async () => {
+      try { const r = await B.api("/api/admin/routes", { body: { area: $("#nrArea", s).value, name: $("#nrName", s).value.trim(), collectorId: $("#nrCol", s).value || null } }); s.remove(); B.toast("Route " + r.routeId + " created", "ok"); loadRoutes(); }
+      catch (err) { B.toast(err.message, "err"); }
+    }));
+  });
+
+  $("#addHH").addEventListener("click", () => {
+    const s = B.sheet(`<h3 style="font-size:24px;margin-bottom:16px">Add household</h3>
+      <div class="row"><div class="field"><label for="ahName">Contact name</label><input class="input" id="ahName" maxlength="80" /></div><div class="field"><label for="ahPhone">Mobile</label><input class="input" id="ahPhone" inputmode="tel" /></div></div>
+      <div class="field"><label for="ahAddr">Address</label><input class="input" id="ahAddr" maxlength="200" /></div>
+      <div class="row"><div class="field"><label for="ahArea">Area</label><input class="input" id="ahArea" list="ahAreas" maxlength="60" /></div><div class="field"><label for="ahWard">Ward</label><input class="input" id="ahWard" maxlength="30" placeholder="Ward 1" /></div></div>
+      <datalist id="ahAreas"></datalist>
+      <div class="row keep"><div class="field"><label for="ahLat">Latitude</label><input class="input" id="ahLat" inputmode="decimal" placeholder="13.0418" /></div><div class="field"><label for="ahLng">Longitude</label><input class="input" id="ahLng" inputmode="decimal" placeholder="80.2341" /></div></div>
+      <p class="hint" style="margin-top:-6px">GPS lets the route optimiser include this home. <button class="linkbtn" type="button" id="ahGps">Use my location</button></p>
+      <div class="row keep" style="margin-top:14px"><button class="btn ghost" data-close>Cancel</button><button class="btn accent" id="ahSave">Add</button></div>`);
+    $("#ahAreas", s).innerHTML = [...new Set((state.areas || []).map((a) => a.area))].map((a) => html`<option>${a}</option>`).join("");
+    $("#ahGps", s).onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => { $("#ahLat", s).value = p.coords.latitude.toFixed(5); $("#ahLng", s).value = p.coords.longitude.toFixed(5); }, (err) => B.toast(err.message, "err")) : B.toast("Location not available", "err");
+    $("#ahSave", s).addEventListener("click", (ev) => {
+      const lat = parseFloat($("#ahLat", s).value), lng = parseFloat($("#ahLng", s).value);
+      const body = { name: $("#ahName", s).value.trim(), phone: $("#ahPhone", s).value.replace(/[\s-]/g, ""), address: $("#ahAddr", s).value.trim(), area: $("#ahArea", s).value.trim(), ward: $("#ahWard", s).value.trim() || undefined };
+      if (!isNaN(lat) && !isNaN(lng)) { body.latitude = lat; body.longitude = lng; }
+      if (!body.name || !body.phone || !body.address || !body.area) return B.toast("Name, mobile, address and area are needed", "err");
+      B.busy(ev.currentTarget, async () => {
+        try { const r = await B.api("/api/admin/household/create", { body }); s.remove(); B.toast("Added " + r.householdId, "ok"); loadHouseholds(); }
+        catch (err) { B.toast(err.message, "err"); }
+      });
+    });
+  });
+
+  $("#pwForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const cur = $("#pwCur").value, n1 = $("#pwNew").value, n2 = $("#pwNew2").value;
+    if (n1.length < 10) return B.toast("New password must be at least 10 characters", "err");
+    if (n1 !== n2) return B.toast("New passwords don't match", "err");
+    B.busy($("#pwForm button"), async () => {
+      try { const r = await B.api("/api/auth/change-password", { body: { currentPassword: cur, newPassword: n1 }, noAuthRedirect: true }); if (r.token) B.setToken(r.token); $("#pwForm").reset(); B.toast("Password updated. Other devices are signed out.", "ok"); }
+      catch (err) { B.toast(err.message, "err"); }
+    });
+  });
+  $("#logout").onclick = () => B.logout();
+  $("#moreTab").onclick = () => {
+    const s = B.sheet(`<h3 style="font-size:22px;margin-bottom:10px">More</h3><nav style="display:grid;gap:4px">
+      <a class="nav-a" data-go="trends">${B.icon("chart")}Trends</a><a class="nav-a" data-go="hotspots">${B.icon("alert")}Hotspots</a>
+      <a class="nav-a" data-go="collectors">${B.icon("truck")}Collectors</a><a class="nav-a" data-go="issues">${B.icon("alert")}Issues</a><a class="nav-a" data-go="partners">${B.icon("coin")}Partners</a><a class="nav-a" data-go="account">${B.icon("user")}Account</a></nav>`);
+    s.addEventListener("click", (e) => { if (e.target.closest("[data-go]")) s.remove(); });
+  };
+
+  function boot() {
+    const u = B.profile() || {};
+    B.$$("[data-name]").forEach((e) => (e.textContent = u.name || ""));
+    B.$$("[data-email]").forEach((e) => (e.textContent = u.email || ""));
+    B.$$("[data-initials]").forEach((e) => (e.textContent = B.initials(u.name)));
+    if (!boot.done) { boot.done = true; B.router(show); } else show((location.hash || "#overview").slice(1));
+  }
+  const u = B.user();
+  if (u && u.role === "admin") showApp(); else { B.setToken(""); showAuth(); }
+})();
+</script>
+</body>
+</html>
